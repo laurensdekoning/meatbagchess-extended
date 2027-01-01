@@ -122,10 +122,11 @@ io.on('connection', async socket => {
     const gameAtJoin = games.get(gameId)
     if (gameAtJoin.status === 'preparing') {
         tryStartGame(gameId)
-    } else if (gameAtJoin.status !== 'preparing') {
+    } else {
         // If both players were offline during a restart, the first returning
-        // player takes White and the next one takes Black. With one player
-        // already connected, the returning player takes the opposite seat.
+        // player takes the side to move and the next one takes the opposite
+        // side. With one player already connected, the returning player takes
+        // the opposite seat.
         const color = roomSockets.length === 0
             ? gameAtJoin.chess.turn()
             : roomSockets[0].data.color === WHITE ? BLACK : WHITE
