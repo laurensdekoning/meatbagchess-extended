@@ -1,13 +1,14 @@
 FROM alpine:3.20 AS stockfish_builder
 
-RUN apk add --no-cache build-base git
-RUN git clone --depth 1 --branch sf_19 https://github.com/official-stockfish/Stockfish.git /tmp/Stockfish
-ARG TARGETARCH
-RUN case "$TARGETARCH" in \
+# hadolint ignore=DL3018
+RUN apk add --no-cache build-base git && \
+    git clone --depth 1 --branch sf_19 https://github.com/official-stockfish/Stockfish.git /tmp/Stockfish && \
+    case "$TARGETARCH" in \
         amd64) make -C /tmp/Stockfish/src -j2 ARCH=x86-64 build ;; \
         arm64) make -C /tmp/Stockfish/src -j2 ARCH=armv8 build ;; \
         *) echo "Unsupported Stockfish target architecture: $TARGETARCH" && exit 1 ;; \
     esac
+ARG TARGETARCH
 
 
 FROM node:24.1.0-alpine3.20 AS client_builder
