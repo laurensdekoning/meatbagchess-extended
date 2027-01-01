@@ -5,16 +5,18 @@
     import { scale, slide } from 'svelte/transition'
     import { texts } from './i18n.svelte'
 
-    let { onselect }: { onselect: (color: Color, againstBot?: boolean) => void } = $props()
+    let { onselect }: { onselect: (color: Color, againstBot?: boolean, skillLevel?: number) => void } = $props()
 
     let dialog = $state<HTMLDialogElement>()
 
     let selectedColor = $state<typeof BLACK | typeof WHITE | null>(null)
     let selectedMode = $state<'human' | 'bot' | null>(null)
+    let selectedSkillLevel = $state(8)
 
     export function show() {
         selectedColor = null
         selectedMode = null
+        selectedSkillLevel = 8
         dialog!.showModal()
     }
 
@@ -55,6 +57,16 @@
             <button type="button" onclick={() => (selectedMode = 'bot')}>{texts.playComputer}</button>
         </div>
     {:else if !selectedColor}
+        {#if selectedMode === 'bot'}
+            <label style="display:flex;gap:.75rem;align-items:center;justify-content:center;margin-bottom:1rem;">
+                {texts.computerStrength}
+                <select bind:value={selectedSkillLevel}>
+                    <option value={3}>{texts.easy}</option>
+                    <option value={8}>{texts.normal}</option>
+                    <option value={15}>{texts.hard}</option>
+                </select>
+            </label>
+        {/if}
         <div
             style="
         display: flex;
@@ -68,7 +80,7 @@
                 type="button"
                 onclick={() => {
                     selectedColor = WHITE
-                    onselect(WHITE, selectedMode === 'bot')
+                    onselect(WHITE, selectedMode === 'bot', selectedSkillLevel)
                 }}
             >
                 <PieceImg color={WHITE} type={KING} />
@@ -77,7 +89,7 @@
                 type="button"
                 onclick={() => {
                     selectedColor = Math.random() >= 0.5 ? BLACK : WHITE
-                    onselect(selectedColor, selectedMode === 'bot')
+                    onselect(selectedColor, selectedMode === 'bot', selectedSkillLevel)
                 }}
             >
                 <div style="position: relative;">
@@ -96,7 +108,7 @@
                 type="button"
                 onclick={() => {
                     selectedColor = BLACK
-                    onselect(BLACK, selectedMode === 'bot')
+                    onselect(BLACK, selectedMode === 'bot', selectedSkillLevel)
                 }}
             >
                 <PieceImg color={BLACK} type={KING} />
