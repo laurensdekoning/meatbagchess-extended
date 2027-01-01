@@ -46,6 +46,8 @@ Keep the existing reverse-proxy hostname and WebSocket forwarding to port 8000. 
 
 The existing `compose.yml` is the development setup. For local server development, ensure the database path points to a writable persistent directory.
 
+GitHub Actions runs the Dockerfile lint, client checks, and server lint/tests on pushes to `main` and `feature/extended-platform`, and on pull requests targeting `main`.
+
 ## Upstream
 
 This project retains the upstream MIT license and attribution. See [LICENSE](./LICENSE).
