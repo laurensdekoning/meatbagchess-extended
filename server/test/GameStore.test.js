@@ -49,3 +49,27 @@ test('saves and restores a game including its move history and metadata', () => 
         rmSync(directory, { recursive: true, force: true })
     }
 })
+
+test('keeps multiple games and their terminal result independently', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'meatbagchess-multiple-'))
+    const filename = join(directory, 'games.sqlite')
+
+    try {
+        const store = new GameStore(filename)
+        try {
+            const firstId = '12345678-1234-1234-1234-123456789abc'
+            const secondId = '87654321-4321-4321-4321-cba987654321'
+            store.save(firstId, { status: 'white wins', chess: new Chess() })
+            store.save(secondId, { status: 'playing', chess: new Chess() })
+
+            const games = new Map(store.loadAll().map(entry => [entry.gameId, entry.game]))
+            assert.equal(games.size, 2)
+            assert.equal(games.get(firstId).status, 'white wins')
+            assert.equal(games.get(secondId).status, 'playing')
+        } finally {
+            store.close()
+        }
+    } finally {
+        rmSync(directory, { recursive: true, force: true })
+    }
+})
