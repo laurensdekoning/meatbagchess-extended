@@ -73,3 +73,38 @@ test('keeps multiple games and their terminal result independently', () => {
         rmSync(directory, { recursive: true, force: true })
     }
 })
+
+test('skips a damaged game row without blocking healthy games', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'meatbagchess-corrupt-'))
+    const filename = join(directory, 'games.sqlite')
+    const originalConsoleError = console.error
+    const errors = []
+
+    try {
+        const store = new GameStore(filename)
+        try {
+            const healthyId = '12345678-1234-1234-1234-123456789abc'
+            store.save(healthyId, { status: 'playing', chess: new Chess() })
+            store.db.prepare(`
+                INSERT INTO games (
+                    game_id, status, pgn, fen, draw_offer_by, undo_request_by,
+                    clock_json, undos_json, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `).run(
+                '87654321-4321-4321-4321-cba987654321',
+                'playing', null, 'not-a-valid-fen', null, null, null, null, 1,
+            )
+
+            console.error = (...args) => errors.push(args)
+            const restored = store.loadAll()
+            assert.equal(restored.length, 1)
+            assert.equal(restored[0].gameId, healthyId)
+            assert.equal(errors.length, 1)
+        } finally {
+            store.close()
+        }
+    } finally {
+        console.error = originalConsoleError
+        rmSync(directory, { recursive: true, force: true })
+    }
+})
