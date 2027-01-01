@@ -49,6 +49,7 @@ export default class UciEngine {
         const child = this.spawnProcess(this.enginePath, [], {
             stdio: ['pipe', 'pipe', 'ignore'],
             windowsHide: true,
+            cwd: process.env.STOCKFISH_WORKDIR || process.cwd(),
         })
         const lines = createInterface({ input: child.stdout, crlfDelay: Infinity })
 
