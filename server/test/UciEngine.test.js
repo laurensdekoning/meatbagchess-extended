@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import UciEngine from '../UciEngine.js'
 
-const fakeEngine = fileURLToPath(new URL('./fixtures/fake-stockfish.js', import.meta.url))
+const fakeEngine = fileURLToPath(new URL('../fixtures/fake-stockfish.js', import.meta.url))
 const engine = new UciEngine({
     enginePath: process.execPath,
     spawnProcess: (command, args, options) => spawn(command, [fakeEngine, ...args], options),
