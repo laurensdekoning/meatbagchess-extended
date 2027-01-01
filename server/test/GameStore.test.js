@@ -31,16 +31,19 @@ test('saves and restores a game including its move history and metadata', () => 
         store.close()
 
         const restoredStore = new GameStore(filename)
-        const [restored] = restoredStore.loadAll()
-        assert.equal(restored.gameId, '12345678-1234-1234-1234-123456789abc')
-        assert.equal(restored.game.status, 'playing')
-        assert.equal(restored.game.chess.fen(), chess.fen())
-        assert.equal(restored.game.chess.pgn(), chess.pgn())
-        assert.equal(restored.game.drawOfferBy, BLACK)
-        assert.equal(restored.game.undoRequestBy, WHITE)
-        assert.deepEqual(restored.game.clock.elapsed, { [WHITE]: 12, [BLACK]: 8 })
-        assert.deepEqual(restored.game.undos, { [WHITE]: 1, [BLACK]: 0 })
-        restoredStore.close()
+        try {
+            const [restored] = restoredStore.loadAll()
+            assert.equal(restored.gameId, '12345678-1234-1234-1234-123456789abc')
+            assert.equal(restored.game.status, 'playing')
+            assert.equal(restored.game.chess.fen(), chess.fen())
+            assert.equal(restored.game.chess.pgn(), chess.pgn())
+            assert.equal(restored.game.drawOfferBy, BLACK)
+            assert.equal(restored.game.undoRequestBy, WHITE)
+            assert.deepEqual(restored.game.clock.elapsed, { [WHITE]: 12, [BLACK]: 8 })
+            assert.deepEqual(restored.game.undos, { [WHITE]: 1, [BLACK]: 0 })
+        } finally {
+            restoredStore.close()
+        }
     } finally {
         rmSync(directory, { recursive: true, force: true })
     }
