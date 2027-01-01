@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import { Server } from 'socket.io'
 import { BLACK, Chess, WHITE } from 'chess.js'
 import GameStore from './GameStore.js'
+import UciEngine from './UciEngine.js'
 
 const app = express()
 app.use(express.static('www'))
@@ -10,6 +11,8 @@ app.use(express.static('www'))
 const server = createServer(app)
 const io = new Server(server)
 const store = new GameStore()
+const engine = new UciEngine()
+const botThinking = new Set()
 
 /**
  * @type {Map<string, {
@@ -21,7 +24,9 @@ const store = new GameStore()
  *  drawOfferBy?: import('chess.js').Color,
  *  undoRequestBy?: import('chess.js').Color,
  *  clock?: {elapsed: {[WHITE]: number, [BLACK]: number}, stamps: {[WHITE]: number | null, [BLACK]: number | null}},
- *  undos?: {[WHITE]: number, [BLACK]: number}
+ *  undos?: {[WHITE]: number, [BLACK]: number},
+ *  botColor?: import('chess.js').Color,
+ *  botSkillLevel?: number
  * }>}
  */
 const games = new Map()
@@ -57,12 +62,85 @@ function sendContinueGame(socket, game, color) {
         pgn: game.chess.pgn(),
         yourColor: color,
         status: game.status,
+        opponentIsBot: Boolean(game.botColor),
     })
     socket.emit('clock-sync', game.clock?.elapsed ?? { [WHITE]: 0, [BLACK]: 0 })
     socket.emit('undo-count', game.undos ?? { [WHITE]: 0, [BLACK]: 0 })
 
     if (game.drawOfferBy && game.drawOfferBy !== color) socket.emit('draw-offer')
     if (game.undoRequestBy && game.undoRequestBy !== color) socket.emit('undo-request')
+}
+
+function oppositeColor(color) {
+    return color === WHITE ? BLACK : WHITE
+}
+
+function recordMove(gameId, color, moveData) {
+    const game = games.get(gameId)
+    if (game?.status !== 'playing' || !game.chess || game.chess.turn() !== color) return false
+
+    let move
+    try {
+        move = game.chess.move(moveData)
+    } catch (_error) {
+        return false
+    }
+    if (!move) return false
+
+    game.drawOfferBy = undefined
+    game.undoRequestBy = undefined
+    const now = epoch()
+    const otherColor = oppositeColor(color)
+    if (game.clock) {
+        game.clock.elapsed[color] += now - (game.clock.stamps[otherColor] || now)
+        game.clock.stamps[color] = now
+    }
+
+    io.to(room(gameId)).emit('clock-sync', game.clock?.elapsed ?? {})
+    io.to(room(gameId)).emit('move', move)
+
+    if (game.chess.isGameOver()) {
+        let result
+        if (game.chess.isInsufficientMaterial()) result = 'draw by insufficient material'
+        else if (game.chess.isStalemate()) result = 'draw by stalemate'
+        else if (game.chess.isThreefoldRepetition()) result = 'draw by threefold repetition'
+        else if (game.chess.isCheckmate()) result = (game.chess.turn() === WHITE ? 'black' : 'white') + ' wins'
+        else if (game.chess.isDrawByFiftyMoves()) result = 'draw by 50 moves'
+        if (result) {
+            game.status = result
+            io.to(room(gameId)).emit('status-update', result)
+        }
+    }
+
+    persistGame(gameId)
+    return true
+}
+
+async function maybeRunBotMove(gameId) {
+    const game = games.get(gameId)
+    if (game?.status !== 'playing' || !game.botColor || game.chess?.turn() !== game.botColor || botThinking.has(gameId)) return
+
+    const sockets = await io.in(room(gameId)).fetchSockets()
+    if (!sockets.some(socket => socket.data.color === oppositeColor(game.botColor))) return
+
+    botThinking.add(gameId)
+    const position = game.chess.fen()
+    try {
+        const uci = await engine.findBestMove(position, {
+            movetimeMs: 900,
+            skillLevel: game.botSkillLevel ?? 8,
+        })
+        const current = games.get(gameId)
+        if (current?.status === 'playing' && current.botColor && current.chess.fen() === position && current.chess.turn() === current.botColor) {
+            const [, from, to, promotion] = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(uci) ?? []
+            if (from && to) recordMove(gameId, current.botColor, { from, to, promotion })
+        }
+    } catch (error) {
+        console.error('Stockfish search failed for game', gameId, error)
+        io.to(room(gameId)).emit('bot-error')
+    } finally {
+        botThinking.delete(gameId)
+    }
 }
 
 async function tryStartGame(gameId) {
@@ -112,7 +190,8 @@ io.on('connection', async socket => {
     }
 
     const roomSockets = await io.in(room(gameId)).fetchSockets()
-    if (roomSockets.length >= 2) {
+    const maxPlayers = games.get(gameId).botColor ? 1 : 2
+    if (roomSockets.length >= maxPlayers) {
         socket.disconnect()
         return
     }
@@ -131,6 +210,7 @@ io.on('connection', async socket => {
             ? gameAtJoin.chess.turn()
             : roomSockets[0].data.color === WHITE ? BLACK : WHITE
         sendContinueGame(socket, gameAtJoin, color)
+        maybeRunBotMove(gameId)
     }
 
     socket.on('prepare-game', async ({ myColor } = {}) => {
@@ -153,45 +233,33 @@ io.on('connection', async socket => {
 
     socket.on('move', ({ from, to, promotion } = {}) => {
         const current = games.get(gameId)
-        if (current?.status !== 'playing' || !current.chess || !socket.data.color) return
+        // The server is authoritative: a client can only move its own side.
+        if (current?.status !== 'playing' || !socket.data.color || current.botColor === socket.data.color) return
+        if (recordMove(gameId, socket.data.color, { from, to, promotion })) maybeRunBotMove(gameId)
+    })
 
-        const chess = current.chess
-        // Never trust the client to move for the other side.
-        if (chess.turn() !== socket.data.color) return
-
-        let move
-        try {
-            move = chess.move({ from, to, promotion })
-        } catch (_e) {
-            return
+    socket.on('prepare-bot-game', async ({ myColor, skillLevel = 8 } = {}) => {
+        const current = games.get(gameId)
+        if (!current || ![WHITE, BLACK].includes(myColor) || current.status === 'playing') return
+        if (current.status !== 'preparing') {
+            for (const sock of await io.in(room(gameId)).fetchSockets()) sock.data = {}
         }
-        if (!move) return
 
-        updateGame(gameId, { drawOfferBy: undefined, undoRequestBy: undefined })
-
-        const now = epoch()
-        const theirColor = socket.data.color === WHITE ? BLACK : WHITE
-        const savedGame = games.get(gameId)
-        savedGame.clock.elapsed[socket.data.color] += (now - (savedGame.clock.stamps[theirColor] || now))
-        savedGame.clock.stamps[socket.data.color] = now
-
-        io.to(room(gameId)).emit('clock-sync', savedGame.clock.elapsed)
-        io.to(room(gameId)).emit('move', move)
-
-        if (chess.isGameOver()) {
-            let result
-            if (chess.isInsufficientMaterial()) result = 'draw by insufficient material'
-            else if (chess.isStalemate()) result = 'draw by stalemate'
-            else if (chess.isThreefoldRepetition()) result = 'draw by threefold repetition'
-            else if (chess.isCheckmate()) result = (chess.turn() === WHITE ? 'black' : 'white') + ' wins'
-            else if (chess.isDrawByFiftyMoves()) result = 'draw by 50 moves'
-            if (result) {
-                updateGame(gameId, { status: result })
-                emitStatus(result)
-            }
-        } else {
-            persistGame(gameId)
+        const botColor = oppositeColor(myColor)
+        const level = Number.isInteger(skillLevel) ? Math.max(0, Math.min(20, skillLevel)) : 8
+        const nextGame = {
+            status: 'playing',
+            chess: new Chess(),
+            clock: { elapsed: { [WHITE]: 0, [BLACK]: 0 }, stamps: { [WHITE]: null, [BLACK]: null } },
+            undos: { [WHITE]: 0, [BLACK]: 0 },
+            botColor,
+            botSkillLevel: level,
         }
+        games.set(gameId, nextGame)
+        socket.data.color = myColor
+        persistGame(gameId)
+        socket.emit('start-game', { yourColor: myColor, opponentIsBot: true })
+        maybeRunBotMove(gameId)
     })
 
     socket.on('resign', () => {
@@ -205,7 +273,7 @@ io.on('connection', async socket => {
 
     socket.on('offer-draw', async () => {
         const current = games.get(gameId)
-        if (current?.status === 'playing' && socket.data.color) {
+        if (current?.status === 'playing' && socket.data.color && !current.botColor) {
             updateGame(gameId, { drawOfferBy: socket.data.color })
             emitOpponent('draw-offer')
         }
@@ -230,7 +298,7 @@ io.on('connection', async socket => {
 
     socket.on('request-undo', async () => {
         const current = games.get(gameId)
-        if (current?.status === 'playing' && socket.data.color) {
+        if (current?.status === 'playing' && socket.data.color && !current.botColor) {
             updateGame(gameId, { undoRequestBy: socket.data.color })
             emitOpponent('undo-request')
         }
