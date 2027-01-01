@@ -181,8 +181,8 @@ function init(gameId: string, startGameCb: () => void) {
 
 export default {
     init,
-    selectColor(myColor: Color, againstBot = false) {
-        socket!.emit(againstBot ? 'prepare-bot-game' : 'prepare-game', { myColor })
+    selectColor(myColor: Color, againstBot = false, skillLevel = 8) {
+        socket!.emit(againstBot ? 'prepare-bot-game' : 'prepare-game', { myColor, skillLevel })
     },
     resign() {
         socket!.emit('resign')
