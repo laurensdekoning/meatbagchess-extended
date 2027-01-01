@@ -52,6 +52,14 @@ export interface Game {
     opponentIsBot: boolean
 }
 
+type ContinueGamePayload = {
+    fen: string
+    pgn: string
+    yourColor: Color
+    status?: Game['status']
+    opponentIsBot?: boolean
+}
+
 function updateMoves() {
     const movesLastFirst = game?.chess.history({ verbose: true }).reverse()
     ourLastMove = movesLastFirst?.find(move => move.color === ourColor)
@@ -87,7 +95,7 @@ function init(gameId: string, startGameCb: () => void) {
             startGameCb()
         })
 
-        socket.on('continue-game', ({ fen, pgn, yourColor, status, opponentIsBot }: { fen: string; pgn: string; yourColor: Color; status?: Game['status']; opponentIsBot?: boolean }) => {
+        socket.on('continue-game', ({ fen, pgn, yourColor, status, opponentIsBot }: ContinueGamePayload) => {
             initGame(yourColor, Boolean(opponentIsBot))
             try {
                 game!.chess.loadPgn(pgn)
