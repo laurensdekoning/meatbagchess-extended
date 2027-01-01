@@ -49,6 +49,7 @@ export interface Game {
     elapsedTime: { [key in Color]: number | null }
     drawOfferBy: null | 'them' | 'us'
     undoRequestBy: null | 'them' | 'us'
+    opponentIsBot: boolean
 }
 
 function updateMoves() {
@@ -60,7 +61,7 @@ function updateMoves() {
 }
 
 function init(gameId: string, startGameCb: () => void) {
-    function initGame(ourColor: Color) {
+    function initGame(ourColor: Color, opponentIsBot = false) {
         game = {
             status: 'preparing',
             ourColor,
@@ -70,6 +71,7 @@ function init(gameId: string, startGameCb: () => void) {
             elapsedTime: { [BLACK]: null, [WHITE]: null },
             drawOfferBy: null,
             undoRequestBy: null,
+            opponentIsBot,
         }
     }
 
@@ -78,15 +80,15 @@ function init(gameId: string, startGameCb: () => void) {
     if (!socket) {
         socket = io({ query: { gameId } })
 
-        socket.on('start-game', ({ yourColor }) => {
-            initGame(yourColor)
+        socket.on('start-game', ({ yourColor, opponentIsBot }: { yourColor: Color; opponentIsBot?: boolean }) => {
+            initGame(yourColor, Boolean(opponentIsBot))
             updateMoves()
             game!.status = 'playing'
             startGameCb()
         })
 
-        socket.on('continue-game', ({ fen, pgn, yourColor, status }: { fen: string; pgn: string; yourColor: Color; status?: Game['status'] }) => {
-            initGame(yourColor)
+        socket.on('continue-game', ({ fen, pgn, yourColor, status, opponentIsBot }: { fen: string; pgn: string; yourColor: Color; status?: Game['status']; opponentIsBot?: boolean }) => {
+            initGame(yourColor, Boolean(opponentIsBot))
             try {
                 game!.chess.loadPgn(pgn)
             } catch (_e) {
@@ -171,8 +173,8 @@ function init(gameId: string, startGameCb: () => void) {
 
 export default {
     init,
-    selectColor(myColor: Color) {
-        socket!.emit('prepare-game', { myColor })
+    selectColor(myColor: Color, againstBot = false) {
+        socket!.emit(againstBot ? 'prepare-bot-game' : 'prepare-game', { myColor })
     },
     resign() {
         socket!.emit('resign')
