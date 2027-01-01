@@ -37,15 +37,21 @@ export default class GameStore {
                 undo_request_by TEXT,
                 clock_json TEXT,
                 undos_json TEXT,
+                bot_color TEXT,
+                bot_skill_level INTEGER,
                 updated_at INTEGER NOT NULL
             )
         `)
 
+        const columns = this.db.prepare('PRAGMA table_info(games)').all().map(column => column.name)
+        if (!columns.includes('bot_color')) this.db.exec('ALTER TABLE games ADD COLUMN bot_color TEXT')
+        if (!columns.includes('bot_skill_level')) this.db.exec('ALTER TABLE games ADD COLUMN bot_skill_level INTEGER')
+
         this.upsert = this.db.prepare(`
             INSERT INTO games (
                 game_id, status, pgn, fen, draw_offer_by, undo_request_by,
-                clock_json, undos_json, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                clock_json, undos_json, bot_color, bot_skill_level, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(game_id) DO UPDATE SET
                 status = excluded.status,
                 pgn = excluded.pgn,
@@ -54,6 +60,8 @@ export default class GameStore {
                 undo_request_by = excluded.undo_request_by,
                 clock_json = excluded.clock_json,
                 undos_json = excluded.undos_json,
+                bot_color = excluded.bot_color,
+                bot_skill_level = excluded.bot_skill_level,
                 updated_at = excluded.updated_at
         `)
     }
@@ -70,6 +78,8 @@ export default class GameStore {
             game.undoRequestBy ?? null,
             game.clock ? JSON.stringify(game.clock) : null,
             game.undos ? JSON.stringify(game.undos) : null,
+            game.botColor ?? null,
+            game.botSkillLevel ?? null,
             Math.floor(Date.now() / 1000),
         )
     }
@@ -102,6 +112,8 @@ export default class GameStore {
                         undoRequestBy: row.undo_request_by ?? undefined,
                         clock,
                         undos: parseJson(row.undos_json, undefined),
+                        botColor: row.bot_color ?? undefined,
+                        botSkillLevel: row.bot_skill_level ?? undefined,
                     },
                 })
             } catch (error) {
