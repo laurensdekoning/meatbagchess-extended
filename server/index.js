@@ -53,6 +53,7 @@ function sendContinueGame(socket, game, color) {
         fen: game.chess.fen(),
         pgn: game.chess.pgn(),
         yourColor: color,
+        status: game.status === 'done' ? 'playing' : game.status,
     })
     socket.emit('clock-sync', game.clock?.elapsed ?? { [WHITE]: 0, [BLACK]: 0 })
     socket.emit('undo-count', game.undos ?? { [WHITE]: 0, [BLACK]: 0 })
@@ -118,7 +119,7 @@ io.on('connection', async socket => {
     const gameAtJoin = games.get(gameId)
     if (gameAtJoin.status === 'preparing') {
         tryStartGame(gameId)
-    } else if (gameAtJoin.status === 'playing') {
+    } else if (gameAtJoin.status !== 'preparing') {
         // If both players were offline during a restart, the first returning
         // player takes White and the next one takes Black. With one player
         // already connected, the returning player takes the opposite seat.
@@ -130,9 +131,9 @@ io.on('connection', async socket => {
 
     socket.on('prepare-game', async ({ myColor } = {}) => {
         const current = games.get(gameId)
-        if (!current || !['preparing', 'done'].includes(current.status)) return
+        if (!current || current.status === 'playing') return
 
-        if (current.status === 'done') {
+        if (current.status !== 'preparing') {
             for (const sock of await io.in(room(gameId)).fetchSockets()) {
                 sock.data = {}
             }
@@ -174,12 +175,16 @@ io.on('connection', async socket => {
         io.to(room(gameId)).emit('move', move)
 
         if (chess.isGameOver()) {
-            updateGame(gameId, { status: 'done' })
-            if (chess.isInsufficientMaterial()) emitStatus('draw by insufficient material')
-            else if (chess.isStalemate()) emitStatus('draw by stalemate')
-            else if (chess.isThreefoldRepetition()) emitStatus('draw by threefold repetition')
-            else if (chess.isCheckmate()) emitStatus((chess.turn() === WHITE ? 'black' : 'white') + ' wins')
-            else if (chess.isDrawByFiftyMoves()) emitStatus('draw by 50 moves')
+            let result
+            if (chess.isInsufficientMaterial()) result = 'draw by insufficient material'
+            else if (chess.isStalemate()) result = 'draw by stalemate'
+            else if (chess.isThreefoldRepetition()) result = 'draw by threefold repetition'
+            else if (chess.isCheckmate()) result = (chess.turn() === WHITE ? 'black' : 'white') + ' wins'
+            else if (chess.isDrawByFiftyMoves()) result = 'draw by 50 moves'
+            if (result) {
+                updateGame(gameId, { status: result })
+                emitStatus(result)
+            }
         } else {
             persistGame(gameId)
         }
@@ -188,8 +193,9 @@ io.on('connection', async socket => {
     socket.on('resign', () => {
         const current = games.get(gameId)
         if (current?.status === 'playing' && socket.data.color) {
-            updateGame(gameId, { status: 'done' })
-            emitStatus((socket.data.color === WHITE ? 'white' : 'black') + ' resigns')
+            const result = (socket.data.color === WHITE ? 'white' : 'black') + ' resigns'
+            updateGame(gameId, { status: result })
+            emitStatus(result)
         }
     })
 
@@ -206,7 +212,7 @@ io.on('connection', async socket => {
         if (current?.status !== 'playing' || !socket.data.color) return
         const drawOfferBy = current.drawOfferBy
         if (drawOfferBy && drawOfferBy !== socket.data.color) {
-            updateGame(gameId, { status: 'done', drawOfferBy: undefined })
+            updateGame(gameId, { status: 'draw by agreement', drawOfferBy: undefined })
             emitStatus('draw by agreement')
         }
     })
