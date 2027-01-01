@@ -13,7 +13,10 @@ const store = new GameStore()
 
 /**
  * @type {Map<string, {
- *  status: 'preparing' | 'playing' | 'done',
+ *  status: 'preparing' | 'playing' | 'white resigns' | 'black resigns'
+ *      | 'draw by agreement' | 'draw by stalemate'
+ *      | 'draw by threefold repetition' | 'draw by insufficient material'
+ *      | 'draw by 50 moves' | 'white wins' | 'black wins',
  *  chess?: Chess,
  *  drawOfferBy?: import('chess.js').Color,
  *  undoRequestBy?: import('chess.js').Color,
