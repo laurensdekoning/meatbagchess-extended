@@ -30,11 +30,13 @@ RUN npm install --omit=dev
 
 COPY --from=client_builder /app/dist /app/www
 COPY --from=stockfish_builder /tmp/Stockfish/src/stockfish /usr/local/bin/stockfish
+COPY --from=stockfish_builder /tmp/Stockfish/src/*.nnue /usr/share/stockfish/
 COPY --from=stockfish_builder /tmp/Stockfish/Copying.txt /usr/share/licenses/stockfish/COPYING
 COPY --from=stockfish_builder /tmp/Stockfish /usr/share/stockfish/source
 
 ENV DB_PATH=/data/games.sqlite
 ENV STOCKFISH_PATH=/usr/local/bin/stockfish
+ENV STOCKFISH_WORKDIR=/usr/share/stockfish
 RUN mkdir -p /data
 
 VOLUME ["/data"]
