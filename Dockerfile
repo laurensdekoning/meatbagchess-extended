@@ -4,9 +4,10 @@ ARG TARGETARCH
 # hadolint ignore=DL3018
 RUN apk add --no-cache build-base git && \
     git clone --depth 1 --branch sf_19 https://github.com/official-stockfish/Stockfish.git /tmp/Stockfish && \
-    case "$TARGETARCH" in \
-        amd64) make -C /tmp/Stockfish/src -j2 ARCH=x86-64 build ;; \
-        arm64) make -C /tmp/Stockfish/src -j2 ARCH=armv8 build ;; \
+    target_arch="${TARGETARCH:-$(uname -m)}"; \
+    case "$target_arch" in \
+        amd64|x86_64) make -C /tmp/Stockfish/src -j2 ARCH=x86-64 build ;; \
+        arm64|aarch64) make -C /tmp/Stockfish/src -j2 ARCH=armv8 build ;; \
         *) echo "Unsupported Stockfish target architecture: $TARGETARCH" && exit 1 ;; \
     esac
 
