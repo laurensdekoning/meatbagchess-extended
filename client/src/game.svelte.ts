@@ -85,7 +85,7 @@ function init(gameId: string, startGameCb: () => void) {
             startGameCb()
         })
 
-        socket.on('continue-game', ({ fen, pgn, yourColor }: { fen: string; pgn: string; yourColor: Color }) => {
+        socket.on('continue-game', ({ fen, pgn, yourColor, status }: { fen: string; pgn: string; yourColor: Color; status?: Game['status'] }) => {
             initGame(yourColor)
             try {
                 game!.chess.loadPgn(pgn)
@@ -96,7 +96,7 @@ function init(gameId: string, startGameCb: () => void) {
                 if (move.captured) game!.captures[move.color].push(move.captured)
             })
             updateMoves()
-            game!.status = 'playing'
+            game!.status = status ?? 'playing'
             startGameCb()
         })
 
