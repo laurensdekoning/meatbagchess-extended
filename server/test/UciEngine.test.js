@@ -20,7 +20,7 @@ test('speaks UCI and returns the engine best move', async () => {
 
 test('rejects line breaks in FEN instead of passing extra UCI commands', async () => {
     await assert.rejects(
-        engine.findBestMove('8/8/8/8/8/8/8/8 w - - 0 1\\nquit'),
+        engine.findBestMove('8/8/8/8/8/8/8/8 w - - 0 1\nquit'),
         /Invalid FEN/,
     )
 })
