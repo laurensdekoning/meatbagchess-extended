@@ -31,7 +31,7 @@
     }
 </script>
 
-<NewGameDialog bind:this={newGameDialog} onselect={myColor => game.selectColor(myColor)} />
+<NewGameDialog bind:this={newGameDialog} onselect={(myColor, againstBot) => game.selectColor(myColor, againstBot)} />
 
 {#if !reload}
     <Gamefield onnewgame={() => startNewGame()} />
