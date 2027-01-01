@@ -40,6 +40,7 @@ test('saves and restores a game including its move history and metadata', () => 
             assert.equal(restored.game.drawOfferBy, BLACK)
             assert.equal(restored.game.undoRequestBy, WHITE)
             assert.deepEqual(restored.game.clock.elapsed, { [WHITE]: 12, [BLACK]: 8 })
+            assert.deepEqual(restored.game.clock.stamps, { [WHITE]: null, [BLACK]: null })
             assert.deepEqual(restored.game.undos, { [WHITE]: 1, [BLACK]: 0 })
         } finally {
             restoredStore.close()
