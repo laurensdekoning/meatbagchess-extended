@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/extended-platform
   pull_request:
     # The branches below must be a subset of the branches above
     branches: [main]
@@ -32,4 +33,4 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - uses: actions/setup-node@v7
-    - run: cd server && npm install && npm run check
+    - run: cd server && npm install && npm run check && npm test
