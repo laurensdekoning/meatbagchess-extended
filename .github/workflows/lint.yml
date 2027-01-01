@@ -6,7 +6,6 @@ on:
       - main
       - feature/extended-platform
   pull_request:
-    # The branches below must be a subset of the branches above
     branches: [main]
 
 jobs:
@@ -23,14 +22,22 @@ jobs:
     runs-on: ubuntu-latest
     name: client lint
     steps:
-    - uses: actions/checkout@v7
-    - uses: actions/setup-node@v7
-    - run: cd client && npm install && npm run check
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: cd client && npm ci && npm run check
 
   server:
     runs-on: ubuntu-latest
-    name: server lint
+    name: server lint and tests
     steps:
-    - uses: actions/checkout@v7
-    - uses: actions/setup-node@v7
-    - run: cd server && npm install && npm run check && npm test
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: cd server && npm ci && npm run check && npm test
