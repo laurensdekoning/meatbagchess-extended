@@ -76,36 +76,42 @@ export default class GameStore {
 
     loadAll() {
         const rows = this.db.prepare('SELECT * FROM games ORDER BY updated_at').all()
+        const restored = []
 
-        return rows.map(row => {
-            let chess
-            if (row.pgn || row.fen) {
-                chess = new Chess()
-                if (row.pgn) chess.loadPgn(row.pgn)
-                else chess.load(row.fen)
-            }
+        for (const row of rows) {
+            try {
+                let chess
+                if (row.pgn || row.fen) {
+                    chess = new Chess()
+                    if (row.pgn) chess.loadPgn(row.pgn)
+                    else chess.load(row.fen)
+                }
 
-            return {
-                gameId: row.game_id,
-                game: {
-                    status: row.status,
-                    chess,
-                    drawOfferBy: row.draw_offer_by ?? undefined,
-                    undoRequestBy: row.undo_request_by ?? undefined,
-                    // A server restart pauses the game clock. Preserve elapsed
-                    // time, but discard wall-clock timestamps from the old process
-                    // so downtime is never charged to a player's next move.
-                    clock: (() => {
-                        const clock = parseJson(row.clock_json, undefined)
-                        if (clock?.stamps) {
-                            clock.stamps = { w: null, b: null }
-                        }
-                        return clock
-                    })(),
-                    undos: parseJson(row.undos_json, undefined),
-                },
+                const clock = parseJson(row.clock_json, undefined)
+                if (clock?.stamps) {
+                    // A restart pauses the clock; downtime is never charged.
+                    clock.stamps = { w: null, b: null }
+                }
+
+                restored.push({
+                    gameId: row.game_id,
+                    game: {
+                        status: row.status,
+                        chess,
+                        drawOfferBy: row.draw_offer_by ?? undefined,
+                        undoRequestBy: row.undo_request_by ?? undefined,
+                        clock,
+                        undos: parseJson(row.undos_json, undefined),
+                    },
+                })
+            } catch (error) {
+                // One damaged row must not prevent every other game from loading.
+                // Keep the row in SQLite for diagnosis or manual recovery.
+                console.error('could not restore saved game', row.game_id, error)
             }
-        })
+        }
+
+        return restored
     }
 
     close() {
