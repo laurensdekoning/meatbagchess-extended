@@ -26,6 +26,7 @@ jobs:
 
   client:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     name: client lint
     steps:
       - uses: actions/checkout@v7
@@ -38,6 +39,7 @@ jobs:
 
   server:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     name: server lint and tests
     steps:
       - uses: actions/checkout@v7
