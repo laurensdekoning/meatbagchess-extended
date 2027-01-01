@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
-import { resolve } from 'node:path'
 import { spawn } from 'node:child_process'
 import UciEngine from '../UciEngine.js'
 
