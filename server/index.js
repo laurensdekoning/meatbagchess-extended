@@ -131,7 +131,8 @@ async function maybeRunBotMove(gameId) {
             skillLevel: game.botSkillLevel ?? 8,
         })
         const current = games.get(gameId)
-        if (current === game && current.status === 'playing' && current.botColor && current.chess.fen() === position && current.chess.turn() === current.botColor) {
+        const connectedPlayers = await io.in(room(gameId)).fetchSockets()
+        if (current === game && connectedPlayers.length > 0 && current.status === 'playing' && current.botColor && current.chess.fen() === position && current.chess.turn() === current.botColor) {
             const [, from, to, promotion] = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(uci) ?? []
             if (from && to) recordMove(gameId, current.botColor, { from, to, promotion })
         }
