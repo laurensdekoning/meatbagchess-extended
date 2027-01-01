@@ -28,6 +28,9 @@ export const texts = {
             'draw by 50 moves': 'draw by 50 moves',
         },
         newGame: 'new game',
+        playFriend: 'play a friend',
+        playComputer: 'play the computer',
+        startingComputerGame: 'Starting computer game',
         waitingForOpponent: 'Waiting for the opponent to join',
     },
     de: {
@@ -51,6 +54,9 @@ export const texts = {
             'draw by 50 moves': 'Remis gemäß der 50-Züge-Regel',
         },
         newGame: 'Neues Spiel',
+        playFriend: 'gegen einen Freund spielen',
+        playComputer: 'gegen den Computer spielen',
+        startingComputerGame: 'Computerpartie wird gestartet',
         waitingForOpponent: 'Warten auf Beitritt des Gegners',
     },
     es: {
@@ -74,6 +80,9 @@ export const texts = {
             'draw by 50 moves': 'tablas según la regla de las 50 jugadas',
         },
         newGame: 'nueva partida',
+        playFriend: 'jugar contra un amigo',
+        playComputer: 'jugar contra el ordenador',
+        startingComputerGame: 'Iniciando partida contra el ordenador',
         waitingForOpponent: 'Esperando a que el oponente se una',
     },
 }[userLang]!
