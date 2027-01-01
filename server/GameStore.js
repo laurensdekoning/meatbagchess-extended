@@ -92,7 +92,16 @@ export default class GameStore {
                     chess,
                     drawOfferBy: row.draw_offer_by ?? undefined,
                     undoRequestBy: row.undo_request_by ?? undefined,
-                    clock: parseJson(row.clock_json, undefined),
+                    // A server restart pauses the game clock. Preserve elapsed
+                    // time, but discard wall-clock timestamps from the old process
+                    // so downtime is never charged to a player's next move.
+                    clock: (() => {
+                        const clock = parseJson(row.clock_json, undefined)
+                        if (clock?.stamps) {
+                            clock.stamps = { w: null, b: null }
+                        }
+                        return clock
+                    })(),
                     undos: parseJson(row.undos_json, undefined),
                 },
             }
