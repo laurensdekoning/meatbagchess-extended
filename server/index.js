@@ -56,7 +56,7 @@ function sendContinueGame(socket, game, color) {
         fen: game.chess.fen(),
         pgn: game.chess.pgn(),
         yourColor: color,
-        status: game.status === 'done' ? 'playing' : game.status,
+        status: game.status,
     })
     socket.emit('clock-sync', game.clock?.elapsed ?? { [WHITE]: 0, [BLACK]: 0 })
     socket.emit('undo-count', game.undos ?? { [WHITE]: 0, [BLACK]: 0 })
