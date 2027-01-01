@@ -5,7 +5,7 @@
     import { texts } from './i18n.svelte'
 </script>
 
-{#if game.theyOfferDraw}
+{#if !game.opponentIsBot && game.theyOfferDraw}
     <div transition:slide>
         <button type="button" class="accept" onclick={() => game.acceptDraw()}>
             {texts.acceptDraw}
@@ -14,7 +14,7 @@
             {texts.rejectDraw}
         </button>
     </div>
-{:else if game.theyRequestUndo}
+{:else if !game.opponentIsBot && game.theyRequestUndo}
     <div transition:slide>
         <button type="button" class="accept" onclick={() => game.acceptUndo()}>
             {texts.acceptUndo}
@@ -28,19 +28,21 @@
         <button type="button" onclick={() => game.resign()}>
             {texts.resign}
         </button>
-        {#if game.weOfferDraw}
-            <Loading />
-        {:else}
-            <button type="button" onclick={() => game.offerDraw()}>
-                {texts.draw}
-            </button>
-        {/if}
-        {#if game.weRequestUndo}
-            <Loading />
-        {:else if game.ourLastMove}
-            <button type="button" onclick={() => game.requestUndo()}>
-                {texts.undo}
-            </button>
+        {#if !game.opponentIsBot}
+            {#if game.weOfferDraw}
+                <Loading />
+            {:else}
+                <button type="button" onclick={() => game.offerDraw()}>
+                    {texts.draw}
+                </button>
+            {/if}
+            {#if game.weRequestUndo}
+                <Loading />
+            {:else if game.ourLastMove}
+                <button type="button" onclick={() => game.requestUndo()}>
+                    {texts.undo}
+                </button>
+            {/if}
         {/if}
     </div>
 {/if}
