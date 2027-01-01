@@ -1,15 +1,51 @@
-# Meatbag Chess
-Self-hosted chess server to play against your friends, no AI allowed
+# Meatbag Chess Extended
+
+A self-hosted chess server forked from [knrdl/meatbagchess](https://github.com/knrdl/meatbagchess).
+
+The original human-vs-human experience and UUID game links are retained. This fork is being extended with durable game storage, computer opponents, and FEN/PGN tools.
+
+## Current development status
+
+- [x] SQLite persistence for game state and move history
+- [x] Restore saved games after a server/container restart
+- [x] Keep games available after both players disconnect
+- [ ] Human vs Stockfish
+- [ ] Bot lobby player / Bot vs Bot
+- [ ] FEN and PGN import/export
+- [ ] Sound mute and volume controls
+
+## Persistent storage
+
+The server uses Node.js 24's built-in `node:sqlite` module; no native SQLite npm addon is required.
+
+The database defaults to `/data/games.sqlite`. Mount `/data` to a persistent host directory or Docker named volume. Do not store the database only in the container's writable layer.
+
+## Synology Container Manager
+
+Build the image from this repository and use a persistent bind mount. Example production Compose configuration:
 
 ```yaml
 services:
-  app:
-    image: ghcr.io/knrdl/meatbagchess:edge
-    hostname: meatbagchess
-    restart: always
+  meatbagchess:
+    build: .
+    container_name: meatbagchess-extended
+    restart: unless-stopped
     ports:
-      - 8000:8000
+      - "8000:8000"
+    environment:
+      DB_PATH: /data/games.sqlite
+    volumes:
+      - ./data:/data
     cpus: 2
-    mem_limit: 750mb
-    memswap_limit: 1gb
+    mem_limit: 750m
 ```
+
+Keep the existing reverse-proxy hostname and WebSocket forwarding to port 8000. Test this fork on a separate hostname/port before replacing an existing production container.
+
+## Development
+
+The existing `compose.yml` is the development setup. For local server development, ensure the database path points to a writable persistent directory.
+
+## Upstream
+
+This project retains the upstream MIT license and attribution. See [LICENSE](./LICENSE).
