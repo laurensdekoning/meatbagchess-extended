@@ -1,0 +1,47 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Chess, WHITE, BLACK } from 'chess.js'
+import GameStore from '../GameStore.js'
+
+test('saves and restores a game including its move history and metadata', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'meatbagchess-'))
+    const filename = join(directory, 'games.sqlite')
+
+    try {
+        const store = new GameStore(filename)
+        const chess = new Chess()
+        chess.move('e4')
+        chess.move('e5')
+        chess.move('Nf3')
+
+        store.save('12345678-1234-1234-1234-123456789abc', {
+            status: 'playing',
+            chess,
+            drawOfferBy: BLACK,
+            undoRequestBy: WHITE,
+            clock: {
+                elapsed: { [WHITE]: 12, [BLACK]: 8 },
+                stamps: { [WHITE]: 100, [BLACK]: null },
+            },
+            undos: { [WHITE]: 1, [BLACK]: 0 },
+        })
+        store.close()
+
+        const restoredStore = new GameStore(filename)
+        const [restored] = restoredStore.loadAll()
+        assert.equal(restored.gameId, '12345678-1234-1234-1234-123456789abc')
+        assert.equal(restored.game.status, 'playing')
+        assert.equal(restored.game.chess.fen(), chess.fen())
+        assert.equal(restored.game.chess.pgn(), chess.pgn())
+        assert.equal(restored.game.drawOfferBy, BLACK)
+        assert.equal(restored.game.undoRequestBy, WHITE)
+        assert.deepEqual(restored.game.clock.elapsed, { [WHITE]: 12, [BLACK]: 8 })
+        assert.deepEqual(restored.game.undos, { [WHITE]: 1, [BLACK]: 0 })
+        restoredStore.close()
+    } finally {
+        rmSync(directory, { recursive: true, force: true })
+    }
+})
