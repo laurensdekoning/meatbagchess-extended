@@ -56,6 +56,9 @@ function sendContinueGame(socket, game, color) {
     })
     socket.emit('clock-sync', game.clock?.elapsed ?? { [WHITE]: 0, [BLACK]: 0 })
     socket.emit('undo-count', game.undos ?? { [WHITE]: 0, [BLACK]: 0 })
+
+    if (game.drawOfferBy && game.drawOfferBy !== color) socket.emit('draw-offer')
+    if (game.undoRequestBy && game.undoRequestBy !== color) socket.emit('undo-request')
 }
 
 async function tryStartGame(gameId) {
@@ -120,7 +123,7 @@ io.on('connection', async socket => {
         // player takes White and the next one takes Black. With one player
         // already connected, the returning player takes the opposite seat.
         const color = roomSockets.length === 0
-            ? WHITE
+            ? gameAtJoin.chess.turn()
             : roomSockets[0].data.color === WHITE ? BLACK : WHITE
         sendContinueGame(socket, gameAtJoin, color)
     }
