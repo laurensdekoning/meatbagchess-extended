@@ -60,12 +60,14 @@ test('keeps multiple games and their terminal result independently', () => {
             const firstId = '12345678-1234-1234-1234-123456789abc'
             const secondId = '87654321-4321-4321-4321-cba987654321'
             store.save(firstId, { status: 'white wins', chess: new Chess() })
-            store.save(secondId, { status: 'playing', chess: new Chess() })
+            store.save(secondId, { status: 'playing', chess: new Chess(), botColor: BLACK, botSkillLevel: 15 })
 
             const games = new Map(store.loadAll().map(entry => [entry.gameId, entry.game]))
             assert.equal(games.size, 2)
             assert.equal(games.get(firstId).status, 'white wins')
             assert.equal(games.get(secondId).status, 'playing')
+            assert.equal(games.get(secondId).botColor, BLACK)
+            assert.equal(games.get(secondId).botSkillLevel, 15)
         } finally {
             store.close()
         }
