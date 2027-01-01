@@ -126,6 +126,9 @@ function init(gameId: string, startGameCb: () => void) {
 
         socket.on('clock-sync', elapsedTime => {
             game!.elapsedTime = elapsedTime
+            // A reconnect has no new move event to start the local clock.
+            // Re-run move observers once the restored elapsed values exist.
+            updateMoves()
         })
 
         socket.on('draw-offer', () => {
