@@ -291,6 +291,9 @@ export default {
     get ourColor() {
         return ourColor
     },
+    get opponentIsBot() {
+        return game?.opponentIsBot ?? false
+    },
     get theirColor() {
         return theirColor
     },
