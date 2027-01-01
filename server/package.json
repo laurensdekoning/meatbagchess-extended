@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node .",
     "check": "eslint .",
-    "test": "node --test"
+    "test": "node --test test/*.test.js"
   },
   "author": "",
   "license": "ISC",
