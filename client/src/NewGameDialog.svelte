@@ -5,14 +5,16 @@
     import { scale, slide } from 'svelte/transition'
     import { texts } from './i18n.svelte'
 
-    let { onselect }: { onselect: (color: Color) => void } = $props()
+    let { onselect }: { onselect: (color: Color, againstBot?: boolean) => void } = $props()
 
     let dialog = $state<HTMLDialogElement>()
 
     let selectedColor = $state<typeof BLACK | typeof WHITE | null>(null)
+    let selectedMode = $state<'human' | 'bot' | null>(null)
 
     export function show() {
         selectedColor = null
+        selectedMode = null
         dialog!.showModal()
     }
 
@@ -47,7 +49,12 @@
             </button>
         {/if}
     </div>
-    {#if !selectedColor}
+    {#if !selectedMode}
+        <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;" in:slide>
+            <button type="button" onclick={() => (selectedMode = 'human')}>{texts.playFriend}</button>
+            <button type="button" onclick={() => (selectedMode = 'bot')}>{texts.playComputer}</button>
+        </div>
+    {:else if !selectedColor}
         <div
             style="
         display: flex;
@@ -61,7 +68,7 @@
                 type="button"
                 onclick={() => {
                     selectedColor = WHITE
-                    onselect(WHITE)
+                    onselect(WHITE, selectedMode === 'bot')
                 }}
             >
                 <PieceImg color={WHITE} type={KING} />
@@ -70,7 +77,7 @@
                 type="button"
                 onclick={() => {
                     selectedColor = Math.random() >= 0.5 ? BLACK : WHITE
-                    onselect(selectedColor)
+                    onselect(selectedColor, selectedMode === 'bot')
                 }}
             >
                 <div style="position: relative;">
@@ -89,7 +96,7 @@
                 type="button"
                 onclick={() => {
                     selectedColor = BLACK
-                    onselect(BLACK)
+                    onselect(BLACK, selectedMode === 'bot')
                 }}
             >
                 <PieceImg color={BLACK} type={KING} />
@@ -99,7 +106,7 @@
         <div in:scale={{ duration: 1250 }}>
             <PieceImg color={selectedColor} type={KING} />
         </div>
-        <div style="margin-top: 1rem;">{texts.waitingForOpponent} . . .</div>
+        <div style="margin-top: 1rem;">{selectedMode === 'bot' ? texts.startingComputerGame : texts.waitingForOpponent} . . .</div>
     {/if}
 </dialog>
 
