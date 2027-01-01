@@ -263,6 +263,13 @@ io.on('connection', async socket => {
         // including after both players have left or the container restarted.
         persistGame(gameId)
         if ((await io.in(room(gameId)).fetchSockets()).length === 0) {
+            const game = games.get(gameId)
+            if (game?.clock?.stamps) {
+                // Both players are away: pause the clock at the last saved
+                // elapsed values instead of charging time spent offline.
+                game.clock.stamps = { [WHITE]: null, [BLACK]: null }
+            }
+            persistGame(gameId)
             console.info('game retained for later reconnect', gameId)
         }
     })
