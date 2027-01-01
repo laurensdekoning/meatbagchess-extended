@@ -131,7 +131,7 @@ async function maybeRunBotMove(gameId) {
             skillLevel: game.botSkillLevel ?? 8,
         })
         const current = games.get(gameId)
-        if (current?.status === 'playing' && current.botColor && current.chess.fen() === position && current.chess.turn() === current.botColor) {
+        if (current === game && current.status === 'playing' && current.botColor && current.chess.fen() === position && current.chess.turn() === current.botColor) {
             const [, from, to, promotion] = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(uci) ?? []
             if (from && to) recordMove(gameId, current.botColor, { from, to, promotion })
         }
@@ -140,6 +140,8 @@ async function maybeRunBotMove(gameId) {
         io.to(room(gameId)).emit('bot-error')
     } finally {
         botThinking.delete(gameId)
+        const latest = games.get(gameId)
+        if (latest && latest !== game) maybeRunBotMove(gameId)
     }
 }
 
@@ -206,9 +208,11 @@ io.on('connection', async socket => {
         // player takes the side to move and the next one takes the opposite
         // side. With one player already connected, the returning player takes
         // the opposite seat.
-        const color = roomSockets.length === 0
-            ? gameAtJoin.chess.turn()
-            : roomSockets[0].data.color === WHITE ? BLACK : WHITE
+        const color = gameAtJoin.botColor
+            ? oppositeColor(gameAtJoin.botColor)
+            : roomSockets.length === 0
+                ? gameAtJoin.chess.turn()
+                : roomSockets[0].data.color === WHITE ? BLACK : WHITE
         sendContinueGame(socket, gameAtJoin, color)
         maybeRunBotMove(gameId)
     }
@@ -241,8 +245,10 @@ io.on('connection', async socket => {
     socket.on('prepare-bot-game', async ({ myColor, skillLevel = 8 } = {}) => {
         const current = games.get(gameId)
         if (!current || ![WHITE, BLACK].includes(myColor) || current.status === 'playing') return
-        if (current.status !== 'preparing') {
-            for (const sock of await io.in(room(gameId)).fetchSockets()) sock.data = {}
+        const connectedPlayers = await io.in(room(gameId)).fetchSockets()
+        for (const sock of connectedPlayers) {
+            if (sock.id === socket.id) sock.data = {}
+            else sock.disconnect(true)
         }
 
         const botColor = oppositeColor(myColor)
