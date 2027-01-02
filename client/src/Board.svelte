@@ -30,15 +30,15 @@
         game.offMove(onMove)
     })
 
-    function onMove() {
+    function onMove(animate = true) {
         forceUpdate = Date.now()
         if (game.currentTurn === game.ourColor) {
             // update possible moves
             if (selectedPiece && game.getSquarePiece(selectedPiece.square)?.color === game.ourColor) setSelectedPiece(selectedPiece.square)
             else selectedPiece = null
-            if (game.theirLastMove) pieceAnimation?.animate(game.theirLastMove)
+            if (animate && game.theirLastMove) pieceAnimation?.animate(game.theirLastMove)
         } else {
-            if (game.ourLastMove) pieceAnimation?.animate(game.ourLastMove)
+            if (animate && game.ourLastMove) pieceAnimation?.animate(game.ourLastMove)
         }
     }
 
