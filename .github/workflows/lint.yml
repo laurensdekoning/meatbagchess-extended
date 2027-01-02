@@ -23,6 +23,22 @@ jobs:
         with:
           context: .
           push: false
+          load: true
+          tags: meatbagchess-extended:ci
+      - name: Smoke test bundled Stockfish
+        run: |
+          docker run --rm --entrypoint node meatbagchess-extended:ci --input-type=module -e "
+            import UciEngine from './UciEngine.js';
+            const engine = new UciEngine();
+            const move = await engine.findBestMove(
+              'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+              { movetimeMs: 100, skillLevel: 5 }
+            );
+            if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)) {
+              throw new Error('Invalid Stockfish move: ' + move);
+            }
+            console.log('Stockfish smoke test passed:', move);
+          "
 
   client:
     runs-on: ubuntu-latest
