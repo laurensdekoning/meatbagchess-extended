@@ -16,7 +16,12 @@
             <button type="button" onclick={() => game.analyze()}>Analyse game with Stockfish</button>
         {/if}
         {#if game.analysisProgress}
-            <p>Analysing with Stockfish… {game.analysisProgress.total ? `${game.analysisProgress.completed} / ${game.analysisProgress.total} moves` : 'Starting…'}</p>
+            <p>
+                Analysing with Stockfish…
+                {game.analysisProgress.total
+                    ? `${game.analysisProgress.completed} / ${game.analysisProgress.total} moves`
+                    : 'Starting…'}
+            </p>
             {#if game.analysisProgress.total}
                 <progress value={game.analysisProgress.completed} max={game.analysisProgress.total}></progress>
             {/if}
@@ -101,7 +106,8 @@
         font-size: .82rem;
     }
 
-    .number, .eval {
+    .number,
+    .eval {
         opacity: .7;
         font-variant-numeric: tabular-nums;
     }
@@ -111,7 +117,8 @@
         opacity: .85;
     }
 
-    .category.blunder, .category.mistake {
+    .category.blunder,
+    .category.mistake {
         color: #d65b50;
     }
 
