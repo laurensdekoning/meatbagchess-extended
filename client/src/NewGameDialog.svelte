@@ -5,8 +5,7 @@
     import { scale, slide } from 'svelte/transition'
     import { texts } from './i18n.svelte'
 
-    let { onselect }: { onselect: (color: Color, againstBot?: boolean, skillLevel?: number) => void } =
-        $props()
+    let { onselect }: { onselect: (color: Color, againstBot?: boolean, skillLevel?: number) => void } = $props()
 
     let dialog = $state<HTMLDialogElement>()
 
@@ -71,12 +70,7 @@
     "
     >
         <h2 style="font-size: xx-large;">{texts.newGame}</h2>
-        <button
-            type="button"
-            title={linkCopied ? 'Link copied' : 'Share game link'}
-            aria-label={linkCopied ? 'Link copied' : 'Share game link'}
-            onclick={shareGameLink}
-        >
+        <button type="button" title={linkCopied ? 'Link copied' : 'Share game link'} aria-label={linkCopied ? 'Link copied' : 'Share game link'} onclick={shareGameLink}>
             <img src={shareImg} alt="" class="share" />
             {#if linkCopied}
                 <span>Copied!</span>
