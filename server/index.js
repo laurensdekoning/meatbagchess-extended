@@ -72,7 +72,7 @@ async function analyzeGame(gameId, socket) {
             const beforeFen = board.fen()
             const before = await engine.analyzePosition(beforeFen, { movetimeMs: 100, depth: 10 })
             const best = uciToMove(before.bestMove)
-            const bestSan = best ? board.move(best)?.san : null
+            const bestSan = best ? new Chess(beforeFen).move(best)?.san : null
             board.move({ from: move.from, to: move.to, promotion: move.promotion })
             const after = await engine.analyzePosition(board.fen(), { movetimeMs: 100, depth: 10 })
             const loss = Math.max(0, engineScore(before) + engineScore(after))
@@ -85,7 +85,7 @@ async function analyzeGame(gameId, socket) {
                 fen: board.fen(),
                 beforeFen,
                 bestMove: bestSan,
-                evaluation: Math.round(engineScore(after) * (move.color === 'w' ? -1 : 1)),
+                evaluation: Math.round(-engineScore(after)),
                 loss: Math.round(loss),
                 category,
             })
