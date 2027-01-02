@@ -1,35 +1,67 @@
 name: Lint
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
+      - feature/extended-platform
   pull_request:
-    # The branches below must be a subset of the branches above
     branches: [main]
 
 jobs:
   dockerfile:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: Dockerfile
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: meatbagchess-extended:ci
+      - name: Smoke test bundled Stockfish
+        run: |
+          docker run --rm --entrypoint node meatbagchess-extended:ci --input-type=module -e "
+            import UciEngine from './UciEngine.js';
+            const engine = new UciEngine();
+            const move = await engine.findBestMove(
+              'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+              { movetimeMs: 100, skillLevel: 5 }
+            );
+            if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)) {
+              throw new Error('Invalid Stockfish move: ' + move);
+            }
+            console.log('Stockfish smoke test passed:', move);
+          "
 
   client:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     name: client lint
     steps:
-    - uses: actions/checkout@v7
-    - uses: actions/setup-node@v7
-    - run: cd client && npm install && npm run check
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: cd client && npm ci && npm run check
 
   server:
     runs-on: ubuntu-latest
-    name: server lint
+    timeout-minutes: 10
+    name: server lint and tests
     steps:
-    - uses: actions/checkout@v7
-    - uses: actions/setup-node@v7
-    - run: cd server && npm install && npm run check
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: cd server && npm ci && npm run check && npm test

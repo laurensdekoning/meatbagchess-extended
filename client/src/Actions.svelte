@@ -5,7 +5,7 @@
     import { texts } from './i18n.svelte'
 </script>
 
-{#if game.theyOfferDraw}
+{#if !game.opponentIsBot && game.theyOfferDraw}
     <div transition:slide>
         <button type="button" class="accept" onclick={() => game.acceptDraw()}>
             {texts.acceptDraw}
@@ -14,7 +14,7 @@
             {texts.rejectDraw}
         </button>
     </div>
-{:else if game.theyRequestUndo}
+{:else if !game.opponentIsBot && game.theyRequestUndo}
     <div transition:slide>
         <button type="button" class="accept" onclick={() => game.acceptUndo()}>
             {texts.acceptUndo}
@@ -28,19 +28,21 @@
         <button type="button" onclick={() => game.resign()}>
             {texts.resign}
         </button>
-        {#if game.weOfferDraw}
-            <Loading />
-        {:else}
-            <button type="button" onclick={() => game.offerDraw()}>
-                {texts.draw}
-            </button>
-        {/if}
-        {#if game.weRequestUndo}
-            <Loading />
-        {:else if game.ourLastMove}
-            <button type="button" onclick={() => game.requestUndo()}>
-                {texts.undo}
-            </button>
+        {#if !game.opponentIsBot}
+            {#if game.weOfferDraw}
+                <Loading />
+            {:else}
+                <button type="button" onclick={() => game.offerDraw()}>
+                    {texts.draw}
+                </button>
+            {/if}
+            {#if game.weRequestUndo}
+                <Loading />
+            {:else if game.ourLastMove}
+                <button type="button" onclick={() => game.requestUndo()}>
+                    {texts.undo}
+                </button>
+            {/if}
         {/if}
     </div>
 {/if}
@@ -50,11 +52,16 @@
         display: flex;
         justify-content: center;
         align-items: center;
-        gap: 1.5rem;
+        gap: 0.5rem;
         flex-wrap: wrap;
     }
 
     button {
+        padding: 0.3rem 0.7rem;
+        border-width: 1px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+        line-height: 1.15;
         text-transform: uppercase;
         color: white;
         background: linear-gradient(45deg, darkgray, rgb(144 144 144 / 93.6%));

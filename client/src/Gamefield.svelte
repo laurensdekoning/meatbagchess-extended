@@ -7,6 +7,8 @@
     import game from './game.svelte'
     import Board from './Board.svelte'
     import UndoCounter from './UndoCounter.svelte'
+    import ExportOptions from './ExportOptions.svelte'
+    import GameAnalysis from './GameAnalysis.svelte'
 
     let { onnewgame }: { onnewgame?: () => void } = $props()
 </script>
@@ -18,6 +20,9 @@
 {/if}
 
 <main>
+    {#if game.isRunning}
+        <ExportOptions />
+    {/if}
     <article class="playfield">
         <section style="grid-area: their-captures">
             <Captures capturedBy="them" />
@@ -28,7 +33,7 @@
         </section>
         <section style="grid-area: board" class="board-container">
             <Board />
-            {#if !game.isPlaying}
+            {#if !game.isPlaying && !game.isAnalyzingPosition}
                 <GameOverScreen onclick={() => onnewgame?.()} />
             {/if}
         </section>
@@ -41,6 +46,8 @@
         </section>
     </article>
 </main>
+
+<GameAnalysis />
 
 <style>
     .playfield {

@@ -1,16 +1,21 @@
 import { BLACK, Chess, Move, WHITE, type Color, type PieceSymbol, type Square } from 'chess.js'
 import { io, Socket } from 'socket.io-client'
-import { playSound, stopSound } from './lib/sounds'
+import { playSound, stopSound } from './lib/sounds/index.svelte'
 import { texts } from './i18n.svelte'
 
 const COLOR_NAMES = { [BLACK]: 'black', [WHITE]: 'white' }
 
-const moveCallbacks: (() => void)[] = []
+const moveCallbacks: ((animate?: boolean) => void)[] = []
 
 let socket = $state<Socket>()
 let game = $state<Game>()
+let importError = $state('')
 let ourLastMove = $state<Move>()
 let theirLastMove = $state<Move>()
+let analysis = $state<{ moves: AnalysisMove[]; total: number } | null>(null)
+let analysisProgress = $state<{ completed: number; total: number } | null>(null)
+let analysisError = $state('')
+let analysisPosition = $state<Chess | null>(null)
 
 let weOfferDraw = $derived(game?.drawOfferBy === 'us')
 let theyOfferDraw = $derived(game?.drawOfferBy === 'them')
@@ -28,6 +33,19 @@ let isWon = $derived(game && (game.status === COLOR_NAMES[ourColor] + ' wins' ||
 let isLost = $derived(game && (game.status === COLOR_NAMES[theirColor] + ' wins' || game.status === COLOR_NAMES[ourColor] + ' resigns'))
 let isDraw = $derived(game && game.status.startsWith('draw'))
 let translatedGameResult = $derived(game && game.status !== 'playing' && game.status !== 'preparing' ? texts.gameResult[game.status] : '')
+
+type AnalysisMove = {
+    ply: number
+    moveNumber: number
+    color: Color
+    san: string
+    fen: string
+    beforeFen: string
+    bestMove: string | null
+    evaluation: number
+    loss: number
+    category: string
+}
 
 export interface Game {
     status:
@@ -49,18 +67,32 @@ export interface Game {
     elapsedTime: { [key in Color]: number | null }
     drawOfferBy: null | 'them' | 'us'
     undoRequestBy: null | 'them' | 'us'
+    opponentIsBot: boolean
 }
 
-function updateMoves() {
+type ContinueGamePayload = {
+    fen: string
+    pgn: string
+    yourColor: Color
+    status?: Game['status']
+    opponentIsBot?: boolean
+}
+
+function updateMoves(animate = true) {
     const movesLastFirst = game?.chess.history({ verbose: true }).reverse()
     ourLastMove = movesLastFirst?.find(move => move.color === ourColor)
     theirLastMove = movesLastFirst?.find(move => move.color === theirColor)
 
-    moveCallbacks.forEach(cb => cb())
+    moveCallbacks.forEach(cb => cb(animate))
+}
+
+function setAnalysisPosition(fen: string | null) {
+    analysisPosition = fen ? new Chess(fen) : null
+    updateMoves(false)
 }
 
 function init(gameId: string, startGameCb: () => void) {
-    function initGame(ourColor: Color) {
+    function initGame(ourColor: Color, opponentIsBot = false) {
         game = {
             status: 'preparing',
             ourColor,
@@ -70,23 +102,50 @@ function init(gameId: string, startGameCb: () => void) {
             elapsedTime: { [BLACK]: null, [WHITE]: null },
             drawOfferBy: null,
             undoRequestBy: null,
+            opponentIsBot,
         }
     }
 
     initGame(WHITE)
+    analysis = null
+    analysisProgress = null
+    analysisError = ''
+    analysisPosition = null
 
     if (!socket) {
         socket = io({ query: { gameId } })
 
-        socket.on('start-game', ({ yourColor }) => {
-            initGame(yourColor)
-            updateMoves()
+        socket.on('analysis-start', (progress: { total: number }) => {
+            analysis = null
+            analysisError = ''
+            analysisProgress = { completed: 0, total: progress.total }
+        })
+        socket.on('analysis-progress', (progress: { completed: number; total: number }) => {
+            analysisProgress = progress
+        })
+        socket.on('analysis-result', (result: { moves: AnalysisMove[]; total: number }) => {
+            analysis = result
+            analysisProgress = null
+            if (result.moves.length) setAnalysisPosition(result.moves[result.moves.length - 1].fen)
+        })
+        socket.on('analysis-error', (message: string) => {
+            analysisError = message
+            analysisProgress = null
+        })
+
+        socket.on('import-error', (message: string) => {
+            importError = message
+        })
+
+        socket.on('start-game', ({ yourColor, opponentIsBot }: { yourColor: Color; opponentIsBot?: boolean }) => {
+            initGame(yourColor, Boolean(opponentIsBot))
+            updateMoves(false)
             game!.status = 'playing'
             startGameCb()
         })
 
-        socket.on('continue-game', ({ fen, pgn, yourColor }: { fen: string; pgn: string; yourColor: Color }) => {
-            initGame(yourColor)
+        socket.on('continue-game', ({ fen, pgn, yourColor, status, opponentIsBot }: ContinueGamePayload) => {
+            initGame(yourColor, Boolean(opponentIsBot))
             try {
                 game!.chess.loadPgn(pgn)
             } catch (_e) {
@@ -95,8 +154,8 @@ function init(gameId: string, startGameCb: () => void) {
             game!.chess.history({ verbose: true }).forEach(move => {
                 if (move.captured) game!.captures[move.color].push(move.captured)
             })
-            updateMoves()
-            game!.status = 'playing'
+            updateMoves(false)
+            game!.status = status ?? 'playing'
             startGameCb()
         })
 
@@ -126,6 +185,9 @@ function init(gameId: string, startGameCb: () => void) {
 
         socket.on('clock-sync', elapsedTime => {
             game!.elapsedTime = elapsedTime
+            // A reconnect has no new move event to start the local clock.
+            // Refresh observers without replaying the previous move animation.
+            updateMoves(false)
         })
 
         socket.on('draw-offer', () => {
@@ -157,7 +219,7 @@ function init(gameId: string, startGameCb: () => void) {
                     game!.captures[move.color].splice(game!.captures[move.color].indexOf(move.captured), 1)
                 }
             }
-            updateMoves()
+            updateMoves(false)
         })
 
         socket.on('undo-count', undos => {
@@ -168,8 +230,42 @@ function init(gameId: string, startGameCb: () => void) {
 
 export default {
     init,
-    selectColor(myColor: Color) {
-        socket!.emit('prepare-game', { myColor })
+    analyze() {
+        analysisError = ''
+        analysisProgress = { completed: 0, total: 0 }
+        socket!.emit('analyze-game')
+    },
+    selectAnalysisMove(ply: number) {
+        const move = analysis?.moves.find(item => item.ply === ply)
+        if (move) setAnalysisPosition(move.fen)
+    },
+    closeAnalysis() {
+        analysis = null
+        analysisProgress = null
+        analysisError = ''
+        setAnalysisPosition(null)
+    },
+    get analysis() {
+        return analysis
+    },
+    get analysisProgress() {
+        return analysisProgress
+    },
+    get analysisError() {
+        return analysisError
+    },
+    get isAnalyzingPosition() {
+        return analysisPosition !== null
+    },
+    importGame(data: string, format: 'PGN' | 'FEN', myColor: Color, againstBot = false, skillLevel = 8) {
+        importError = ''
+        socket!.emit('import-game', { data, format, myColor, againstBot, skillLevel })
+    },
+    get importError() {
+        return importError
+    },
+    selectColor(myColor: Color, againstBot = false, skillLevel = 8) {
+        socket!.emit(againstBot ? 'prepare-bot-game' : 'prepare-game', { myColor, skillLevel })
     },
     resign() {
         socket!.emit('resign')
@@ -220,10 +316,11 @@ export default {
     },
 
     getPossibleMoves(square: Square) {
-        if (this.currentTurn === this.ourColor) {
-            return game!.chess.moves({ square, verbose: true }).map(move => move.to)
+        const chess = analysisPosition ?? game!.chess
+        if (chess.turn() === this.ourColor) {
+            return chess.moves({ square, verbose: true }).map(move => move.to)
         } else {
-            const tokens = game!.chess.fen().split(' ')
+            const tokens = chess.fen().split(' ')
             tokens[1] = this.theirColor
             tokens[1] = tokens[1] === WHITE ? BLACK : WHITE
             const fakeGame = new Chess(tokens.join(' '))
@@ -232,19 +329,19 @@ export default {
     },
 
     getSquarePiece(square: Square) {
-        return game?.chess.get(square)
+        return (analysisPosition ?? game?.chess)?.get(square)
     },
     getSquareColor(square: Square) {
-        return game?.chess.squareColor(square) || undefined
+        return (analysisPosition ?? game?.chess)?.squareColor(square) || undefined
     },
     isCheck() {
-        return game?.chess.isCheck()
+        return (analysisPosition ?? game?.chess)?.isCheck()
     },
 
     isMovePromotion({ from, to }: { from: Square; to: Square }) {
         return (
-            game?.chess
-                .moves({ square: from, verbose: true })
+            (analysisPosition ?? game?.chess)
+                ?.moves({ square: from, verbose: true })
                 .filter(move => move.to === to)
                 .some(move => move.promotion) ?? false
         )
@@ -259,8 +356,14 @@ export default {
     get translatedGameResult() {
         return translatedGameResult
     },
+    get pgn() {
+        return game?.chess.pgn() ?? ''
+    },
+    get fen() {
+        return game?.chess.fen() ?? ''
+    },
     get currentTurn() {
-        return game?.chess.turn()
+        return (analysisPosition ?? game?.chess)?.turn()
     },
     get isWon() {
         return isWon
@@ -285,6 +388,9 @@ export default {
     },
     get ourColor() {
         return ourColor
+    },
+    get opponentIsBot() {
+        return game?.opponentIsBot ?? false
     },
     get theirColor() {
         return theirColor
