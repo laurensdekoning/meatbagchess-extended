@@ -101,7 +101,12 @@
     "
     >
         <h2 style="font-size: xx-large;">{texts.newGame}</h2>
-        <button type="button" title={linkCopied ? 'Link copied' : 'Share game link'} aria-label={linkCopied ? 'Link copied' : 'Share game link'} onclick={shareGameLink}>
+        <button
+            type="button"
+            title={linkCopied ? 'Link copied' : 'Share game link'}
+            aria-label={linkCopied ? 'Link copied' : 'Share game link'}
+            onclick={shareGameLink}
+        >
             <img src={shareImg} alt="" class="share" />
             {#if linkCopied}
                 <span>Copied!</span>
@@ -158,7 +163,7 @@
         </div>
     {:else if !selectedColor}
         {#if selectedMode === 'bot'}
-            <label style="display:flex;gap:.75rem;align-items:center;justify-content:center;margin-bottom:1rem;">
+            <label style="display:flex;gap:0.75rem;align-items:center;justify-content:center;margin-bottom:1rem;">
                 {texts.computerStrength}
                 <select bind:value={selectedSkillLevel}>
                     <option value={3}>{texts.easy}</option>
@@ -237,14 +242,14 @@
     .import-panel {
         display: flex;
         flex-direction: column;
-        gap: .75rem;
+        gap: 0.75rem;
         min-width: min(80vw, 28rem);
     }
 
     .import-panel label {
         display: flex;
         flex-direction: column;
-        gap: .35rem;
+        gap: 0.35rem;
     }
 
     .import-panel textarea {
@@ -252,7 +257,7 @@
         width: 100%;
         resize: vertical;
         font: inherit;
-        padding: .6rem;
+        padding: 0.6rem;
         color: #111;
         background: white;
         border-radius: .25rem;
