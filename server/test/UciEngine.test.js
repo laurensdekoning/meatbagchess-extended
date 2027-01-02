@@ -27,7 +27,7 @@ test('returns evaluation and principal variation for analysis', async () => {
 })
 
 test('rejects line breaks in analysis FEN', async () => {
-    await assert.rejects(engine.analyzePosition('fen\\nquit'), /Invalid FEN/)
+    await assert.rejects(engine.analyzePosition('fen\nquit'), /Invalid FEN/)
 })
 
 test('rejects line breaks in FEN instead of passing extra UCI commands', async () => {
