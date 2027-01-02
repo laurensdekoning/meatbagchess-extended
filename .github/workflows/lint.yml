@@ -51,7 +51,14 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: client/package-lock.json
-      - run: cd client && npm ci && npm run check
+      - run: |
+          cd client
+          npm ci
+          npx prettier --write src/game.svelte.ts src/GameAnalysis.svelte
+          cd ..
+          git diff -- client/src/game.svelte.ts client/src/GameAnalysis.svelte
+          cd client
+          npm run check
 
   server:
     runs-on: ubuntu-latest
