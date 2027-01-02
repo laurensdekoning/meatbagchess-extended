@@ -269,6 +269,55 @@ io.on('connection', async socket => {
         maybeRunBotMove(gameId)
     })
 
+    socket.on('import-game', ({ data, format, myColor, againstBot = false, skillLevel = 8 } = {}) => {
+        const current = games.get(gameId)
+        if (!current || current.status === 'playing' || ![WHITE, BLACK].includes(myColor)) return
+
+        if (typeof data !== 'string' || !data.trim() || data.length > 200000 || !['PGN', 'FEN'].includes(format)) {
+            socket.emit('import-error', 'Invalid or empty PGN/FEN data.')
+            return
+        }
+
+        const chess = new Chess()
+        try {
+            if (format === 'PGN') chess.loadPgn(data)
+            else chess.load(data)
+        } catch (_error) {
+            socket.emit('import-error', 'This PGN or FEN could not be read. Please check the notation.')
+            return
+        }
+
+        if (chess.isGameOver()) {
+            socket.emit('import-error', 'This game has already ended. Import a position before the final move to continue playing.')
+            return
+        }
+
+        const botColor = againstBot ? oppositeColor(myColor) : undefined
+        const level = Number.isInteger(skillLevel) ? Math.max(0, Math.min(20, skillLevel)) : 8
+        const importedGame = {
+            status: 'playing',
+            chess,
+            clock: { elapsed: { [WHITE]: 0, [BLACK]: 0 }, stamps: { [WHITE]: null, [BLACK]: null } },
+            undos: { [WHITE]: 0, [BLACK]: 0 },
+            botColor,
+            botSkillLevel: againstBot ? level : undefined,
+        }
+
+        games.set(gameId, importedGame)
+        socket.data.color = myColor
+        persistGame(gameId)
+        socket.emit('continue-game', {
+            fen: chess.fen(),
+            pgn: chess.pgn(),
+            yourColor: myColor,
+            status: 'playing',
+            opponentIsBot: Boolean(botColor),
+        })
+        socket.emit('clock-sync', importedGame.clock.elapsed)
+        socket.emit('undo-count', importedGame.undos)
+        if (botColor) maybeRunBotMove(gameId)
+    })
+
     socket.on('resign', () => {
         const current = games.get(gameId)
         if (current?.status === 'playing' && socket.data.color) {
