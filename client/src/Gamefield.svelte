@@ -7,7 +7,8 @@
     import game from './game.svelte'
     import Board from './Board.svelte'
     import UndoCounter from './UndoCounter.svelte'
-    import ExportOptions from './ExportOptions.svelte'\n    import GameAnalysis from './GameAnalysis.svelte'
+    import ExportOptions from './ExportOptions.svelte'
+    import GameAnalysis from './GameAnalysis.svelte'
 
     let { onnewgame }: { onnewgame?: () => void } = $props()
 </script>
@@ -44,7 +45,9 @@
             <Captures capturedBy="us" />
         </section>
     </article>
-</main>\n\n<GameAnalysis />
+</main>
+
+<GameAnalysis />
 
 <style>
     .playfield {
