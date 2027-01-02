@@ -33,7 +33,7 @@
         </section>
         <section style="grid-area: board" class="board-container">
             <Board />
-            {#if !game.isPlaying}
+            {#if !game.isPlaying && !game.isAnalyzingPosition}
                 <GameOverScreen onclick={() => onnewgame?.()} />
             {/if}
         </section>
