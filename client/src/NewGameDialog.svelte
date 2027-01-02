@@ -6,7 +6,13 @@
     import { texts } from './i18n.svelte'
     import game from './game.svelte'
 
-    let { onselect, onimport }: { onselect: (color: Color, againstBot?: boolean, skillLevel?: number) => void; onimport: (data: string, format: 'PGN' | 'FEN', color: Color, againstBot?: boolean, skillLevel?: number) => void } = $props()
+    let {
+        onselect,
+        onimport,
+    }: {
+        onselect: (color: Color, againstBot?: boolean, skillLevel?: number) => void
+        onimport: (data: string, format: 'PGN' | 'FEN', color: Color, againstBot?: boolean, skillLevel?: number) => void
+    } = $props()
 
     let dialog = $state<HTMLDialogElement>()
 
@@ -112,7 +118,11 @@
                     <option value="FEN">FEN (current position)</option>
                 </select>
             </label>
-            <textarea bind:value={importText} rows="7" placeholder={importFormat === 'PGN' ? 'Paste PGN here…' : 'Paste FEN here…'}></textarea>
+            <textarea
+                bind:value={importText}
+                rows="7"
+                placeholder={importFormat === 'PGN' ? 'Paste PGN here…' : 'Paste FEN here…'}
+            ></textarea>
             <label>
                 Continue against
                 <select bind:value={importMode}>
