@@ -106,8 +106,7 @@
         font-size: .82rem;
     }
 
-    .number,
-    .eval {
+    .number, .eval {
         opacity: .7;
         font-variant-numeric: tabular-nums;
     }
@@ -117,8 +116,7 @@
         opacity: .85;
     }
 
-    .category.blunder,
-    .category.mistake {
+    .category.blunder, .category.mistake {
         color: #d65b50;
     }
 
