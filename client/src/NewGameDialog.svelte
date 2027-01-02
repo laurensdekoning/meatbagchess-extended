@@ -5,7 +5,8 @@
     import { scale, slide } from 'svelte/transition'
     import { texts } from './i18n.svelte'
 
-    let { onselect }: { onselect: (color: Color, againstBot?: boolean, skillLevel?: number) => void } = $props()
+    let { onselect }: { onselect: (color: Color, againstBot?: boolean, skillLevel?: number) => void } =
+        $props()
 
     let dialog = $state<HTMLDialogElement>()
 
@@ -19,7 +20,11 @@
 
         if (navigator.share) {
             try {
-                await navigator.share({ title: 'Meatbag Chess', text: 'Let’s play chess!', url })
+                await navigator.share({
+                    title: 'Meatbag Chess',
+                    text: 'Let’s play chess!',
+                    url,
+                })
                 return
             } catch (error) {
                 // Closing the native share sheet is not an error.
