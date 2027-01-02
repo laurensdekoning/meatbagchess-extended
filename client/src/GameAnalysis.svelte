@@ -78,7 +78,7 @@
     }
 
     .hint {
-        opacity: .75;
+        opacity: 0.75;
         font-size: 0.85rem;
     }
 
@@ -96,7 +96,7 @@
 
     .move {
         display: grid;
-        grid-template-columns: 2rem 20.5rem minmax(4rem, 1fr) 3rem;
+        grid-template-columns: 2rem 2.5rem minmax(4rem, 1fr) 3rem;
         align-items: center;
         gap: 0.25rem;
         text-align: left;
@@ -106,13 +106,13 @@
 
     .number,
     .eval {
-        opacity: .7;
+        opacity: 0.7;
         font-variant-numeric: tabular-nums;
     }
 
     .category {
         font-size: 0.72rem;
-        opacity: .85;
+        opacity: 0.85;
     }
 
     .category.blunder,
