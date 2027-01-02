@@ -245,10 +245,18 @@ export default {
         analysisError = ''
         setAnalysisPosition(null)
     },
-    get analysis() { return analysis },
-    get analysisProgress() { return analysisProgress },
-    get analysisError() { return analysisError },
-    get isAnalyzingPosition() { return analysisPosition !== null },
+    get analysis() {
+        return analysis
+    },
+    get analysisProgress() {
+        return analysisProgress
+    },
+    get analysisError() {
+        return analysisError
+    },
+    get isAnalyzingPosition() {
+        return analysisPosition !== null
+    },
     importGame(data: string, format: 'PGN' | 'FEN', myColor: Color, againstBot = false, skillLevel = 8) {
         importError = ''
         socket!.emit('import-game', { data, format, myColor, againstBot, skillLevel })
