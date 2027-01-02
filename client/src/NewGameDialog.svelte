@@ -101,12 +101,7 @@
     "
     >
         <h2 style="font-size: xx-large;">{texts.newGame}</h2>
-        <button
-            type="button"
-            title={linkCopied ? 'Link copied' : 'Share game link'}
-            aria-label={linkCopied ? 'Link copied' : 'Share game link'}
-            onclick={shareGameLink}
-        >
+        <button type="button" title={linkCopied ? 'Link copied' : 'Share game link'} aria-label={linkCopied ? 'Link copied' : 'Share game link'} onclick={shareGameLink}>
             <img src={shareImg} alt="" class="share" />
             {#if linkCopied}
                 <span>Copied!</span>
@@ -123,11 +118,7 @@
                     <option value="FEN">FEN (current position)</option>
                 </select>
             </label>
-            <textarea
-                bind:value={importText}
-                rows="7"
-                placeholder={importFormat === 'PGN' ? 'Paste PGN here…' : 'Paste FEN here…'}
-            ></textarea>
+            <textarea bind:value={importText} rows="7" placeholder={importFormat === 'PGN' ? 'Paste PGN here…' : 'Paste FEN here…'}></textarea>
             <label>
                 Continue against
                 <select bind:value={importMode}>
@@ -260,7 +251,7 @@
         padding: 0.6rem;
         color: #111;
         background: white;
-        border-radius: .25rem;
+        border-radius: 0.25rem;
     }
 
     .import-actions {

@@ -20,11 +20,7 @@
     <button type="button" title="Copy game as PGN" onclick={() => copyExport('PGN', game.pgn)}>
         {copied === 'PGN' ? 'PGN copied!' : 'Copy PGN'}
     </button>
-    <button
-        type="button"
-        title="Copy current position as FEN"
-        onclick={() => copyExport('FEN', game.fen)}
-    >
+    <button type="button" title="Copy current position as FEN" onclick={() => copyExport('FEN', game.fen)}>
         {copied === 'FEN' ? 'FEN copied!' : 'Copy FEN'}
     </button>
 </div>
