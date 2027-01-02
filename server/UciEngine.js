@@ -23,6 +23,24 @@ export default class UciEngine {
         this.queue = Promise.resolve()
     }
 
+    analyzePosition(fen, { movetimeMs = 120, depth = 10 } = {}) {
+        if (typeof fen !== 'string' || fen.length > 256 || /[\\r\\n]/.test(fen)) {
+            return Promise.reject(new TypeError('Invalid FEN supplied to chess engine'))
+        }
+        if (!Number.isInteger(movetimeMs) || movetimeMs < 50 || movetimeMs > 2000) {
+            return Promise.reject(new RangeError('Analysis movetime must be between 50 and 2000 ms'))
+        }
+        if (!Number.isInteger(depth) || depth < 1 || depth > 20) {
+            return Promise.reject(new RangeError('Analysis depth must be between 1 and 20'))
+        }
+        if (this.pending >= this.maxQueue) return Promise.reject(new Error('Chess engine queue is full'))
+
+        this.pending++
+        const search = this.queue.then(() => this.runAnalysis(fen, { movetimeMs, depth }))
+        this.queue = search.catch(() => {})
+        return search.finally(() => { this.pending-- })
+    }
+
     findBestMove(fen, { movetimeMs = 1000, skillLevel = 10 } = {}) {
         if (typeof fen !== 'string' || fen.length > 256 || /[\r\n]/.test(fen)) {
             return Promise.reject(new TypeError('Invalid FEN supplied to chess engine'))
