@@ -17,7 +17,11 @@ FROM node:24.1.0-alpine3.20 AS client_builder
 WORKDIR /app
 
 COPY client .
-RUN npm install && \
+RUN npm install \
+      --fetch-retries=5 \
+      --fetch-retry-mintimeout=20000 \
+      --fetch-retry-maxtimeout=120000 \
+      --fetch-timeout=300000 && \
     npm run check && \
     npm run build
 
@@ -27,7 +31,11 @@ FROM node:24.1.0-alpine3.20
 WORKDIR /app
 
 COPY server .
-RUN npm install --omit=dev
+RUN npm install --omit=dev \
+      --fetch-retries=5 \
+      --fetch-retry-mintimeout=20000 \
+      --fetch-retry-maxtimeout=120000 \
+      --fetch-timeout=300000
 
 COPY --from=client_builder /app/dist /app/www
 COPY --from=stockfish_builder /tmp/Stockfish/src/stockfish /usr/local/bin/stockfish
