@@ -33,9 +33,9 @@
     .exports {
         display: flex;
         justify-content: center;
-        gap: .75rem;
+        gap: 0.75rem;
         flex-wrap: wrap;
-        margin: .5rem 0 1rem;
+        margin: 0.5rem 0 1rem;
     }
 
     button {
