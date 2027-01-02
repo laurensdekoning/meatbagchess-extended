@@ -12,6 +12,10 @@ let game = $state<Game>()
 let importError = $state('')
 let ourLastMove = $state<Move>()
 let theirLastMove = $state<Move>()
+let analysis = $state<{ moves: AnalysisMove[]; total: number } | null>(null)
+let analysisProgress = $state<{ completed: number; total: number } | null>(null)
+let analysisError = $state('')
+let analysisPosition = $state<Chess | null>(null)
 
 let weOfferDraw = $derived(game?.drawOfferBy === 'us')
 let theyOfferDraw = $derived(game?.drawOfferBy === 'them')
@@ -30,7 +34,7 @@ let isLost = $derived(game && (game.status === COLOR_NAMES[theirColor] + ' wins'
 let isDraw = $derived(game && game.status.startsWith('draw'))
 let translatedGameResult = $derived(game && game.status !== 'playing' && game.status !== 'preparing' ? texts.gameResult[game.status] : '')
 
-export interface Game {
+type AnalysisMove = { ply: number; moveNumber: number; color: Color; san: string; fen: string; beforeFen: string; bestMove: string | null; evaluation: number; loss: number; category: string }\n\nexport interface Game {
     status:
         | 'preparing'
         | 'playing'
@@ -69,7 +73,7 @@ function updateMoves(animate = true) {
     moveCallbacks.forEach(cb => cb(animate))
 }
 
-function init(gameId: string, startGameCb: () => void) {
+function setAnalysisPosition(fen: string | null) {\n    analysisPosition = fen ? new Chess(fen) : null\n    updateMoves(false)\n}\n\nfunction init(gameId: string, startGameCb: () => void) {
     function initGame(ourColor: Color, opponentIsBot = false) {
         game = {
             status: 'preparing',
@@ -84,12 +88,12 @@ function init(gameId: string, startGameCb: () => void) {
         }
     }
 
-    initGame(WHITE)
+    initGame(WHITE)\n    analysis = null\n    analysisProgress = null\n    analysisError = ''\n    analysisPosition = null
 
     if (!socket) {
         socket = io({ query: { gameId } })
 
-        socket.on('import-error', (message: string) => {
+        socket.on('analysis-start', (progress: { total: number }) => { analysis = null; analysisError = ''; analysisProgress = { completed: 0, total: progress.total } })\n        socket.on('analysis-progress', (progress: { completed: number; total: number }) => { analysisProgress = progress })\n        socket.on('analysis-result', (result: { moves: AnalysisMove[]; total: number }) => { analysis = result; analysisProgress = null; if (result.moves.length) setAnalysisPosition(result.moves[result.moves.length - 1].fen) })\n        socket.on('analysis-error', (message: string) => { analysisError = message; analysisProgress = null })\n\n        socket.on('import-error', (message: string) => {
             importError = message
         })
 
@@ -186,7 +190,7 @@ function init(gameId: string, startGameCb: () => void) {
 
 export default {
     init,
-    importGame(data: string, format: 'PGN' | 'FEN', myColor: Color, againstBot = false, skillLevel = 8) {
+    analyze() { analysisError = ''; analysisProgress = { completed: 0, total: 0 }; socket!.emit('analyze-game') },\n    selectAnalysisMove(ply: number) { const move = analysis?.moves.find(item => item.ply === ply); if (move) setAnalysisPosition(move.fen) },\n    closeAnalysis() { analysis = null; analysisProgress = null; analysisError = ''; setAnalysisPosition(null) },\n    get analysis() { return analysis },\n    get analysisProgress() { return analysisProgress },\n    get analysisError() { return analysisError },\n    get isAnalyzingPosition() { return analysisPosition !== null },\n    importGame(data: string, format: 'PGN' | 'FEN', myColor: Color, againstBot = false, skillLevel = 8) {
         importError = ''
         socket!.emit('import-game', { data, format, myColor, againstBot, skillLevel })
     },
@@ -248,7 +252,7 @@ export default {
         if (this.currentTurn === this.ourColor) {
             return game!.chess.moves({ square, verbose: true }).map(move => move.to)
         } else {
-            const tokens = game!.chess.fen().split(' ')
+            const tokens = chess.fen().split(' ')
             tokens[1] = this.theirColor
             tokens[1] = tokens[1] === WHITE ? BLACK : WHITE
             const fakeGame = new Chess(tokens.join(' '))
@@ -257,13 +261,13 @@ export default {
     },
 
     getSquarePiece(square: Square) {
-        return game?.chess.get(square)
+        return (analysisPosition ?? game?.chess)?.get(square)
     },
     getSquareColor(square: Square) {
-        return game?.chess.squareColor(square) || undefined
+        return (analysisPosition ?? game?.chess)?.squareColor(square) || undefined
     },
     isCheck() {
-        return game?.chess.isCheck()
+        return (analysisPosition ?? game?.chess)?.isCheck()
     },
 
     isMovePromotion({ from, to }: { from: Square; to: Square }) {
