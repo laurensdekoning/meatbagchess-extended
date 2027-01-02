@@ -120,13 +120,18 @@ function init(gameId: string, startGameCb: () => void) {
             analysisError = ''
             analysisProgress = { completed: 0, total: progress.total }
         })
-        socket.on('analysis-progress', (progress: { completed: number; total: number }) => { analysisProgress = progress })
+        socket.on('analysis-progress', (progress: { completed: number; total: number }) => {
+            analysisProgress = progress
+        })
         socket.on('analysis-result', (result: { moves: AnalysisMove[]; total: number }) => {
             analysis = result
             analysisProgress = null
             if (result.moves.length) setAnalysisPosition(result.moves[result.moves.length - 1].fen)
         })
-        socket.on('analysis-error', (message: string) => { analysisError = message; analysisProgress = null })
+        socket.on('analysis-error', (message: string) => {
+            analysisError = message
+            analysisProgress = null
+        })
 
         socket.on('import-error', (message: string) => {
             importError = message
