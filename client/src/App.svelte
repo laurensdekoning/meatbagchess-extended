@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount, tick } from 'svelte'
+    import { SvelteURLSearchParams } from 'svelte/reactivity'
     import NewGameDialog from './NewGameDialog.svelte'
 
     import game from './game.svelte'
@@ -14,7 +15,7 @@
         // Create the game URL without navigating/reloading the page. A hard
         // navigation here delayed the initial dialog and could leave the
         // first visit looking like an uninitialized board.
-        const params = new URLSearchParams(window.location.search)
+        const params = new SvelteURLSearchParams(window.location.search)
         const existingId = params.get('gameid')
         gameId = existingId?.length === 36 ? existingId : window.crypto.randomUUID()
 
