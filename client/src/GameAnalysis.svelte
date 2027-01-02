@@ -127,7 +127,7 @@
     .best {
         grid-column: 2 / -1;
         font-size: 0.72rem;
-        opacity: .7;
+        opacity: 0.7;
     }
 
     .error {
