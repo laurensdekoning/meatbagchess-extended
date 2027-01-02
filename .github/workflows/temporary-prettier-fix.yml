@@ -1,0 +1,38 @@
+name: Temporary Prettier fix
+
+on:
+  push:
+    branches:
+      - feature/extended-platform
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/extended-platform
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Format the two files with the project's pinned Prettier
+        working-directory: client
+        run: |
+          npm ci
+          npx prettier --write src/ExportOptions.svelte src/NewGameDialog.svelte
+      - name: Commit formatted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/src/ExportOptions.svelte client/src/NewGameDialog.svelte
+          if ! git diff --cached --quiet; then
+            git commit -m "style: apply Prettier formatting"
+            git push origin HEAD:feature/extended-platform
+          else
+            echo "Files already formatted"
+          fi
