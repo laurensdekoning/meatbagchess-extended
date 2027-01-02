@@ -9,7 +9,7 @@ input.on('line', line => {
     } else if (line.startsWith('position fen ')) {
         process.env.SEEN_FEN = line.slice('position fen '.length)
     } else if (line.startsWith('go movetime ')) {
-        process.stdout.write('bestmove e2e4 ponder e7e5\n')
+        process.stdout.write('info depth 10 score cp 23 pv e2e4 e7e5\nbestmove e2e4 ponder e7e5\n')
     } else if (line === 'quit') {
         process.exit(0)
     }
