@@ -2,7 +2,7 @@
     import { PAWN, WHITE } from 'chess.js'
     import PieceImg from './lib/chesspieces/PieceImg.svelte'
     import { PIECES_STYLE_KEY, PIECES_STYLES, piecesStyle } from './lib/chesspieces/index.svelte'
-    import { setMuted, soundSettings } from './lib/sounds'
+    import { setMuted, soundSettings } from './lib/sounds/index.svelte.ts'
 
     function getNextStyle(selectedStyle: typeof piecesStyle.selected) {
         return PIECES_STYLES[(PIECES_STYLES.indexOf(selectedStyle) + 1) % PIECES_STYLES.length]
