@@ -34,7 +34,9 @@ let isLost = $derived(game && (game.status === COLOR_NAMES[theirColor] + ' wins'
 let isDraw = $derived(game && game.status.startsWith('draw'))
 let translatedGameResult = $derived(game && game.status !== 'playing' && game.status !== 'preparing' ? texts.gameResult[game.status] : '')
 
-type AnalysisMove = { ply: number; moveNumber: number; color: Color; san: string; fen: string; beforeFen: string; bestMove: string | null; evaluation: number; loss: number; category: string }\n\nexport interface Game {
+type AnalysisMove = { ply: number; moveNumber: number; color: Color; san: string; fen: string; beforeFen: string; bestMove: string | null; evaluation: number; loss: number; category: string }
+
+export interface Game {
     status:
         | 'preparing'
         | 'playing'
@@ -73,7 +75,12 @@ function updateMoves(animate = true) {
     moveCallbacks.forEach(cb => cb(animate))
 }
 
-function setAnalysisPosition(fen: string | null) {\n    analysisPosition = fen ? new Chess(fen) : null\n    updateMoves(false)\n}\n\nfunction init(gameId: string, startGameCb: () => void) {
+function setAnalysisPosition(fen: string | null) {
+    analysisPosition = fen ? new Chess(fen) : null
+    updateMoves(false)
+}
+
+function init(gameId: string, startGameCb: () => void) {
     function initGame(ourColor: Color, opponentIsBot = false) {
         game = {
             status: 'preparing',
@@ -88,12 +95,21 @@ function setAnalysisPosition(fen: string | null) {\n    analysisPosition = fen ?
         }
     }
 
-    initGame(WHITE)\n    analysis = null\n    analysisProgress = null\n    analysisError = ''\n    analysisPosition = null
+    initGame(WHITE)
+    analysis = null
+    analysisProgress = null
+    analysisError = ''
+    analysisPosition = null
 
     if (!socket) {
         socket = io({ query: { gameId } })
 
-        socket.on('analysis-start', (progress: { total: number }) => { analysis = null; analysisError = ''; analysisProgress = { completed: 0, total: progress.total } })\n        socket.on('analysis-progress', (progress: { completed: number; total: number }) => { analysisProgress = progress })\n        socket.on('analysis-result', (result: { moves: AnalysisMove[]; total: number }) => { analysis = result; analysisProgress = null; if (result.moves.length) setAnalysisPosition(result.moves[result.moves.length - 1].fen) })\n        socket.on('analysis-error', (message: string) => { analysisError = message; analysisProgress = null })\n\n        socket.on('import-error', (message: string) => {
+        socket.on('analysis-start', (progress: { total: number }) => { analysis = null; analysisError = ''; analysisProgress = { completed: 0, total: progress.total } })
+        socket.on('analysis-progress', (progress: { completed: number; total: number }) => { analysisProgress = progress })
+        socket.on('analysis-result', (result: { moves: AnalysisMove[]; total: number }) => { analysis = result; analysisProgress = null; if (result.moves.length) setAnalysisPosition(result.moves[result.moves.length - 1].fen) })
+        socket.on('analysis-error', (message: string) => { analysisError = message; analysisProgress = null })
+
+        socket.on('import-error', (message: string) => {
             importError = message
         })
 
@@ -190,7 +206,14 @@ function setAnalysisPosition(fen: string | null) {\n    analysisPosition = fen ?
 
 export default {
     init,
-    analyze() { analysisError = ''; analysisProgress = { completed: 0, total: 0 }; socket!.emit('analyze-game') },\n    selectAnalysisMove(ply: number) { const move = analysis?.moves.find(item => item.ply === ply); if (move) setAnalysisPosition(move.fen) },\n    closeAnalysis() { analysis = null; analysisProgress = null; analysisError = ''; setAnalysisPosition(null) },\n    get analysis() { return analysis },\n    get analysisProgress() { return analysisProgress },\n    get analysisError() { return analysisError },\n    get isAnalyzingPosition() { return analysisPosition !== null },\n    importGame(data: string, format: 'PGN' | 'FEN', myColor: Color, againstBot = false, skillLevel = 8) {
+    analyze() { analysisError = ''; analysisProgress = { completed: 0, total: 0 }; socket!.emit('analyze-game') },
+    selectAnalysisMove(ply: number) { const move = analysis?.moves.find(item => item.ply === ply); if (move) setAnalysisPosition(move.fen) },
+    closeAnalysis() { analysis = null; analysisProgress = null; analysisError = ''; setAnalysisPosition(null) },
+    get analysis() { return analysis },
+    get analysisProgress() { return analysisProgress },
+    get analysisError() { return analysisError },
+    get isAnalyzingPosition() { return analysisPosition !== null },
+    importGame(data: string, format: 'PGN' | 'FEN', myColor: Color, againstBot = false, skillLevel = 8) {
         importError = ''
         socket!.emit('import-game', { data, format, myColor, againstBot, skillLevel })
     },
@@ -249,8 +272,9 @@ export default {
     },
 
     getPossibleMoves(square: Square) {
-        if (this.currentTurn === this.ourColor) {
-            return game!.chess.moves({ square, verbose: true }).map(move => move.to)
+        const chess = analysisPosition ?? game!.chess
+        if (chess.turn() === this.ourColor) {
+            return chess.moves({ square, verbose: true }).map(move => move.to)
         } else {
             const tokens = chess.fen().split(' ')
             tokens[1] = this.theirColor
@@ -272,8 +296,8 @@ export default {
 
     isMovePromotion({ from, to }: { from: Square; to: Square }) {
         return (
-            game?.chess
-                .moves({ square: from, verbose: true })
+            (analysisPosition ?? game?.chess)
+                ?.moves({ square: from, verbose: true })
                 .filter(move => move.to === to)
                 .some(move => move.promotion) ?? false
         )
@@ -295,7 +319,7 @@ export default {
         return game?.chess.fen() ?? ''
     },
     get currentTurn() {
-        return game?.chess.turn()
+        return (analysisPosition ?? game?.chess)?.turn()
     },
     get isWon() {
         return isWon
