@@ -5,27 +5,34 @@
     import game from './game.svelte'
     import Gamefield from './Gamefield.svelte'
     import FabSetStyle from './FabSetStyle.svelte'
-    import { SvelteURLSearchParams } from 'svelte/reactivity'
 
     let newGameDialog = $state<NewGameDialog>()
     let reload = $state(false)
+    let gameId = $state<string>()
 
-    let gameId = $derived(new URLSearchParams(window?.location?.search)?.get('gameid'))
+    onMount(() => {
+        // Create the game URL without navigating/reloading the page. A hard
+        // navigation here delayed the initial dialog and could leave the
+        // first visit looking like an uninitialized board.
+        const params = new URLSearchParams(window.location.search)
+        const existingId = params.get('gameid')
+        gameId = existingId?.length === 36 ? existingId : window.crypto.randomUUID()
 
-    onMount(async () => {
-        if (gameId?.length !== 36) {
-            const params = new SvelteURLSearchParams(window.location.search)
-            params.set('gameid', window.crypto.randomUUID())
-            window.location.search = params.toString()
-        } else {
-            startNewGame()
+        if (gameId !== existingId) {
+            params.set('gameid', gameId)
+            const query = params.toString()
+            const url = window.location.pathname + (query ? `?${query}` : '') + window.location.hash
+            window.history.replaceState(null, '', url)
         }
+
+        void startNewGame()
     })
 
     async function startNewGame() {
+        if (!gameId) return
         newGameDialog!.show()
         reload = true
-        game.init(gameId!, () => newGameDialog!.close())
+        game.init(gameId, () => newGameDialog!.close())
         await tick()
         reload = false
     }
