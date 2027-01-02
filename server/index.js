@@ -13,6 +13,7 @@ const io = new Server(server)
 const store = new GameStore()
 const engine = new UciEngine()
 const botThinking = new Set()
+const analyzingGames = new Set()
 
 /**
  * @type {Map<string, {
@@ -36,6 +37,69 @@ const games = new Map()
 for (const { gameId, game } of store.loadAll()) {
     games.set(gameId, game)
     console.info('restored game', gameId, game.status)
+}
+
+
+function engineScore(evaluation) {
+    if (evaluation.type === 'mate') return Math.sign(evaluation.value || 1) * (10000 - Math.abs(evaluation.value))
+    return evaluation.value
+}
+
+function uciToMove(uci) {
+    const match = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(uci || '')
+    return match ? { from: match[1], to: match[2], promotion: match[3] } : null
+}
+
+async function analyzeGame(gameId, socket) {
+    const current = games.get(gameId)
+    if (!current?.chess || current.status === 'playing' || analyzingGames.has(gameId)) return
+    const pgn = current.chess.pgn()
+    const replay = new Chess()
+    try { replay.loadPgn(pgn) } catch { socket.emit('analysis-error', 'This game history could not be analyzed.'); return }
+    const moves = replay.history({ verbose: true })
+    if (!moves.length || moves.length > 160) {
+        socket.emit('analysis-error', 'Analysis supports completed games with 1–160 half-moves.')
+        return
+    }
+
+    analyzingGames.add(gameId)
+    const board = new Chess()
+    const results = []
+    socket.emit('analysis-start', { total: moves.length })
+    try {
+        for (let index = 0; index < moves.length; index++) {
+            const move = moves[index]
+            const beforeFen = board.fen()
+            const before = await engine.analyzePosition(beforeFen, { movetimeMs: 100, depth: 10 })
+            const best = uciToMove(before.bestMove)
+            const bestSan = best ? board.move(best)?.san : null
+            board.move({ from: move.from, to: move.to, promotion: move.promotion })
+            const after = await engine.analyzePosition(board.fen(), { movetimeMs: 100, depth: 10 })
+            const loss = Math.max(0, engineScore(before) + engineScore(after))
+            const category = loss >= 250 ? 'blunder' : loss >= 100 ? 'mistake' : loss >= 45 ? 'inaccuracy' : loss >= 15 ? 'good' : 'excellent'
+            results.push({
+                ply: index + 1,
+                moveNumber: Math.ceil((index + 1) / 2),
+                color: move.color,
+                san: move.san,
+                fen: board.fen(),
+                beforeFen,
+                bestMove: bestSan,
+                evaluation: Math.round(engineScore(after) * (move.color === 'w' ? -1 : 1)),
+                loss: Math.round(loss),
+                category,
+            })
+            if ((index + 1) % 4 === 0 || index === moves.length - 1) {
+                socket.emit('analysis-progress', { completed: index + 1, total: moves.length })
+            }
+        }
+        socket.emit('analysis-result', { moves: results, total: moves.length })
+    } catch (error) {
+        console.error('Game analysis failed', gameId, error)
+        socket.emit('analysis-error', 'Stockfish could not complete the analysis. Please try again.')
+    } finally {
+        analyzingGames.delete(gameId)
+    }
 }
 
 function room(gameId) {
@@ -324,6 +388,10 @@ io.on('connection', async socket => {
                 if (otherSocket.id !== socket.id) sendContinueGame(otherSocket, importedGame, oppositeColor(myColor))
             }
         }
+    })
+
+    socket.on('analyze-game', () => {
+        analyzeGame(gameId, socket)
     })
 
     socket.on('resign', () => {
