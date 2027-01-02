@@ -1,6 +1,6 @@
 import { BLACK, Chess, Move, WHITE, type Color, type PieceSymbol, type Square } from 'chess.js'
 import { io, Socket } from 'socket.io-client'
-import { playSound, stopSound } from './lib/sounds'
+import { playSound, stopSound } from './lib/sounds/index.svelte.ts'
 import { texts } from './i18n.svelte'
 
 const COLOR_NAMES = { [BLACK]: 'black', [WHITE]: 'white' }
