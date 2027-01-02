@@ -4,6 +4,7 @@
     import shareImg from './lib/share.png'
     import { scale, slide } from 'svelte/transition'
     import { texts } from './i18n.svelte'
+    import game from './game.svelte'
 
     let { onselect, onimport }: { onselect: (color: Color, againstBot?: boolean, skillLevel?: number) => void; onimport: (data: string, format: 'PGN' | 'FEN', color: Color, againstBot?: boolean, skillLevel?: number) => void } = $props()
 
@@ -129,8 +130,8 @@
                     </select>
                 </label>
             {/if}
-            {#if importError}
-                <p role="alert" class="import-error">{importError}</p>
+            {#if importError || game.importError}
+                <p role="alert" class="import-error">{importError || game.importError}</p>
             {/if}
             <p>Choose which side you want to play:</p>
             <div class="import-actions">
@@ -226,7 +227,7 @@
         display: flex;
         flex-direction: column;
         gap: .75rem;
-        min-width: min( min(80vw, 28rem), 100%);
+        min-width: min(80vw, 28rem);
     }
 
     .import-panel label {
