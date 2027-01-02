@@ -12,6 +12,30 @@
     let selectedColor = $state<typeof BLACK | typeof WHITE | null>(null)
     let selectedMode = $state<'human' | 'bot' | null>(null)
     let selectedSkillLevel = $state(8)
+    let linkCopied = $state(false)
+
+    async function shareGameLink() {
+        const url = window.location.toString()
+
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: 'Meatbag Chess', text: 'Let’s play chess!', url })
+                return
+            } catch (error) {
+                // Closing the native share sheet is not an error.
+                if (error instanceof DOMException && error.name === 'AbortError') return
+            }
+        }
+
+        try {
+            await navigator.clipboard.writeText(url)
+            linkCopied = true
+            window.setTimeout(() => (linkCopied = false), 2500)
+        } catch {
+            // Clipboard access may be unavailable on plain HTTP LAN origins.
+            window.prompt('Copy this game link and send it to your friend:', url)
+        }
+    }
 
     export function show() {
         selectedColor = null
@@ -40,16 +64,15 @@
     "
     >
         <h2 style="font-size: xx-large;">{texts.newGame}</h2>
-        {#if navigator.share}
-            <button
-                type="button"
-                onclick={() => {
-                    navigator.share({ url: window.location.toString() })
-                }}
-            >
-                <img src={shareImg} alt="Share" class="share" />
-            </button>
-        {/if}
+        <button
+            type="button"
+            title={linkCopied ? 'Link copied' : 'Share game link'}
+            aria-label={linkCopied ? 'Link copied' : 'Share game link'}
+            onclick={shareGameLink}
+        >
+            <img src={shareImg} alt="" class="share" />
+            {#if linkCopied}<span>Copied!</span>{/if}
+        </button>
     </div>
     {#if !selectedMode}
         <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;" in:slide>
