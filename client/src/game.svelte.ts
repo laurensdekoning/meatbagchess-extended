@@ -272,6 +272,12 @@ export default {
     get translatedGameResult() {
         return translatedGameResult
     },
+    get pgn() {
+        return game?.chess.pgn() ?? ''
+    },
+    get fen() {
+        return game?.chess.fen() ?? ''
+    },
     get currentTurn() {
         return game?.chess.turn()
     },
