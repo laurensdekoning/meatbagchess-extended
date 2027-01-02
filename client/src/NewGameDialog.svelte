@@ -28,7 +28,9 @@
                 return
             } catch (error) {
                 // Closing the native share sheet is not an error.
-                if (error instanceof DOMException && error.name === 'AbortError') return
+                if (error instanceof DOMException && error.name === 'AbortError') {
+                    return
+                }
             }
         }
 
@@ -76,7 +78,9 @@
             onclick={shareGameLink}
         >
             <img src={shareImg} alt="" class="share" />
-            {#if linkCopied}<span>Copied!</span>{/if}
+            {#if linkCopied}
+                <span>Copied!</span>
+            {/if}
         </button>
     </div>
     {#if !selectedMode}
