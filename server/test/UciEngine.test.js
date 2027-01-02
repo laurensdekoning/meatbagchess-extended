@@ -18,6 +18,18 @@ test('speaks UCI and returns the engine best move', async () => {
     assert.equal(move, 'e2e4')
 })
 
+test('returns evaluation and principal variation for analysis', async () => {
+    const result = await engine.analyzePosition(
+        'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        { movetimeMs: 100, depth: 10 },
+    )
+    assert.deepEqual(result, { type: 'cp', value: 23, bestMove: 'e2e4' })
+})
+
+test('rejects line breaks in analysis FEN', async () => {
+    await assert.rejects(engine.analyzePosition('fen\\nquit'), /Invalid FEN/)
+})
+
 test('rejects line breaks in FEN instead of passing extra UCI commands', async () => {
     await assert.rejects(
         engine.findBestMove('8/8/8/8/8/8/8/8 w - - 0 1\nquit'),
