@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { BLACK, KING, WHITE, type Color } from 'chess.js'
+    import { BLACK, Chess, KING, WHITE, type Color } from 'chess.js'
     import PieceImg from './lib/chesspieces/PieceImg.svelte'
     import shareImg from './lib/share.png'
     import { scale, slide } from 'svelte/transition'
     import { texts } from './i18n.svelte'
 
-    let { onselect }: { onselect: (color: Color, againstBot?: boolean, skillLevel?: number) => void } = $props()
+    let { onselect, onimport }: { onselect: (color: Color, againstBot?: boolean, skillLevel?: number) => void; onimport: (data: string, format: 'PGN' | 'FEN', color: Color, againstBot?: boolean, skillLevel?: number) => void } = $props()
 
     let dialog = $state<HTMLDialogElement>()
 
@@ -13,6 +13,11 @@
     let selectedMode = $state<'human' | 'bot' | null>(null)
     let selectedSkillLevel = $state(8)
     let linkCopied = $state(false)
+    let importing = $state(false)
+    let importText = $state('')
+    let importFormat = $state<'PGN' | 'FEN'>('PGN')
+    let importMode = $state<'human' | 'bot'>('human')
+    let importError = $state('')
 
     async function shareGameLink() {
         const url = window.location.toString()
@@ -47,7 +52,26 @@
         selectedColor = null
         selectedMode = null
         selectedSkillLevel = 8
+        importing = false
+        importText = ''
+        importError = ''
         dialog!.showModal()
+    }
+
+    function importAs(color: Color) {
+        importError = ''
+        try {
+            const parsed = new Chess()
+            if (importFormat === 'PGN') parsed.loadPgn(importText)
+            else parsed.load(importText.trim())
+            if (parsed.isGameOver()) {
+                importError = 'This game has already ended. Import a position before the final move.'
+                return
+            }
+            onimport(importText.trim(), importFormat, color, importMode === 'bot', selectedSkillLevel)
+        } catch (_error) {
+            importError = 'Could not read this PGN/FEN. Please check the notation.'
+        }
     }
 
     export function close() {
@@ -77,10 +101,49 @@
             {/if}
         </button>
     </div>
-    {#if !selectedMode}
+    {#if importing}
+        <section class="import-panel" in:slide>
+            <h3>Import an existing game</h3>
+            <label>
+                Format
+                <select bind:value={importFormat}>
+                    <option value="PGN">PGN (full game)</option>
+                    <option value="FEN">FEN (current position)</option>
+                </select>
+            </label>
+            <textarea bind:value={importText} rows="7" placeholder={importFormat === 'PGN' ? 'Paste PGN here…' : 'Paste FEN here…'}></textarea>
+            <label>
+                Continue against
+                <select bind:value={importMode}>
+                    <option value="human">A friend</option>
+                    <option value="bot">Stockfish</option>
+                </select>
+            </label>
+            {#if importMode === 'bot'}
+                <label>
+                    {texts.computerStrength}
+                    <select bind:value={selectedSkillLevel}>
+                        <option value={3}>{texts.easy}</option>
+                        <option value={8}>{texts.normal}</option>
+                        <option value={15}>{texts.hard}</option>
+                    </select>
+                </label>
+            {/if}
+            {#if importError}
+                <p role="alert" class="import-error">{importError}</p>
+            {/if}
+            <p>Choose which side you want to play:</p>
+            <div class="import-actions">
+                <button type="button" onclick={() => importAs(WHITE)}>White</button>
+                <button type="button" onclick={() => importAs(BLACK)}>Black</button>
+            </div>
+            <button type="button" onclick={() => (importing = false)}>Back</button>
+        </section>
+    {:else if !selectedMode}
         <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;" in:slide>
             <button type="button" onclick={() => (selectedMode = 'human')}>{texts.playFriend}</button>
             <button type="button" onclick={() => (selectedMode = 'bot')}>{texts.playComputer}</button>
+            <button type="button" onclick={() => (importing = true)}>Import PGN / FEN</button>
         </div>
     {:else if !selectedColor}
         {#if selectedMode === 'bot'}
@@ -158,5 +221,39 @@
         img.share {
             filter: invert(1);
         }
+    }
+    .import-panel {
+        display: flex;
+        flex-direction: column;
+        gap: .75rem;
+        min-width: min( min(80vw, 28rem), 100%);
+    }
+
+    .import-panel label {
+        display: flex;
+        flex-direction: column;
+        gap: .35rem;
+    }
+
+    .import-panel textarea {
+        box-sizing: border-box;
+        width: 100%;
+        resize: vertical;
+        font: inherit;
+        padding: .6rem;
+        color: #111;
+        background: white;
+        border-radius: .25rem;
+    }
+
+    .import-actions {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+    }
+
+    .import-error {
+        color: #ff9b9b;
+        margin: 0;
     }
 </style>
