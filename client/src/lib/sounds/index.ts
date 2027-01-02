@@ -23,9 +23,24 @@ const sounds: Record<AudioEvent, string> = {
     offer,
 }
 
+export const soundSettings = $state({
+    muted: typeof window !== 'undefined' && window.localStorage.getItem('meatbagchess-muted') === 'true',
+})
+
 let currentAudio: HTMLAudioElement | null = null
 
+export function setMuted(muted: boolean) {
+    soundSettings.muted = muted
+    if (typeof window !== 'undefined') window.localStorage.setItem('meatbagchess-muted', String(muted))
+    if (muted && currentAudio) {
+        currentAudio.pause()
+        currentAudio.currentTime = 0
+        currentAudio = null
+    }
+}
+
 export function playSound(type: AudioEvent) {
+    if (soundSettings.muted) return
     currentAudio?.load() // stop
     currentAudio = new Audio(sounds[type])
     currentAudio.dataset.type = type
