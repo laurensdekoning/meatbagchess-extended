@@ -223,6 +223,7 @@
             filter: invert(1);
         }
     }
+
     .import-panel {
         display: flex;
         flex-direction: column;
