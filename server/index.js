@@ -41,7 +41,7 @@ for (const { gameId, game } of store.loadAll()) {
 
 
 function engineScore(evaluation) {
-    if (evaluation.type === 'mate') return Math.sign(evaluation.value || 1) * (10000 - Math.abs(evaluation.value))
+    if (evaluation.type === 'mate') {\n        const sign = evaluation.value === 0 ? -1 : Math.sign(evaluation.value)\n        return sign * (10000 - Math.abs(evaluation.value))\n    }
     return evaluation.value
 }
 
