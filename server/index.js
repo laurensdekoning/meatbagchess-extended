@@ -269,7 +269,7 @@ io.on('connection', async socket => {
         maybeRunBotMove(gameId)
     })
 
-    socket.on('import-game', ({ data, format, myColor, againstBot = false, skillLevel = 8 } = {}) => {
+    socket.on('import-game', async ({ data, format, myColor, againstBot = false, skillLevel = 8 } = {}) => {
         const current = games.get(gameId)
         if (!current || current.status === 'playing' || ![WHITE, BLACK].includes(myColor)) return
 
@@ -315,7 +315,15 @@ io.on('connection', async socket => {
         })
         socket.emit('clock-sync', importedGame.clock.elapsed)
         socket.emit('undo-count', importedGame.undos)
-        if (botColor) maybeRunBotMove(gameId)
+
+        if (botColor) {
+            maybeRunBotMove(gameId)
+        } else {
+            const connectedPlayers = await io.in(room(gameId)).fetchSockets()
+            for (const otherSocket of connectedPlayers) {
+                if (otherSocket.id !== socket.id) sendContinueGame(otherSocket, importedGame, oppositeColor(myColor))
+            }
+        }
     })
 
     socket.on('resign', () => {
