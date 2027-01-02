@@ -5,7 +5,7 @@ import { texts } from './i18n.svelte'
 
 const COLOR_NAMES = { [BLACK]: 'black', [WHITE]: 'white' }
 
-const moveCallbacks: (() => void)[] = []
+const moveCallbacks: ((animate?: boolean) => void)[] = []
 
 let socket = $state<Socket>()
 let game = $state<Game>()
@@ -60,12 +60,12 @@ type ContinueGamePayload = {
     opponentIsBot?: boolean
 }
 
-function updateMoves() {
+function updateMoves(animate = true) {
     const movesLastFirst = game?.chess.history({ verbose: true }).reverse()
     ourLastMove = movesLastFirst?.find(move => move.color === ourColor)
     theirLastMove = movesLastFirst?.find(move => move.color === theirColor)
 
-    moveCallbacks.forEach(cb => cb())
+    moveCallbacks.forEach(cb => cb(animate))
 }
 
 function init(gameId: string, startGameCb: () => void) {
@@ -90,7 +90,7 @@ function init(gameId: string, startGameCb: () => void) {
 
         socket.on('start-game', ({ yourColor, opponentIsBot }: { yourColor: Color; opponentIsBot?: boolean }) => {
             initGame(yourColor, Boolean(opponentIsBot))
-            updateMoves()
+            updateMoves(false)
             game!.status = 'playing'
             startGameCb()
         })
@@ -105,7 +105,7 @@ function init(gameId: string, startGameCb: () => void) {
             game!.chess.history({ verbose: true }).forEach(move => {
                 if (move.captured) game!.captures[move.color].push(move.captured)
             })
-            updateMoves()
+            updateMoves(false)
             game!.status = status ?? 'playing'
             startGameCb()
         })
@@ -137,8 +137,8 @@ function init(gameId: string, startGameCb: () => void) {
         socket.on('clock-sync', elapsedTime => {
             game!.elapsedTime = elapsedTime
             // A reconnect has no new move event to start the local clock.
-            // Re-run move observers once the restored elapsed values exist.
-            updateMoves()
+            // Refresh observers without replaying the previous move animation.
+            updateMoves(false)
         })
 
         socket.on('draw-offer', () => {
@@ -170,7 +170,7 @@ function init(gameId: string, startGameCb: () => void) {
                     game!.captures[move.color].splice(game!.captures[move.color].indexOf(move.captured), 1)
                 }
             }
-            updateMoves()
+            updateMoves(false)
         })
 
         socket.on('undo-count', undos => {
