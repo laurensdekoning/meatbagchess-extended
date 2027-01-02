@@ -34,7 +34,18 @@ let isLost = $derived(game && (game.status === COLOR_NAMES[theirColor] + ' wins'
 let isDraw = $derived(game && game.status.startsWith('draw'))
 let translatedGameResult = $derived(game && game.status !== 'playing' && game.status !== 'preparing' ? texts.gameResult[game.status] : '')
 
-type AnalysisMove = { ply: number; moveNumber: number; color: Color; san: string; fen: string; beforeFen: string; bestMove: string | null; evaluation: number; loss: number; category: string }
+type AnalysisMove = {
+    ply: number
+    moveNumber: number
+    color: Color
+    san: string
+    fen: string
+    beforeFen: string
+    bestMove: string | null
+    evaluation: number
+    loss: number
+    category: string
+}
 
 export interface Game {
     status:
@@ -104,9 +115,17 @@ function init(gameId: string, startGameCb: () => void) {
     if (!socket) {
         socket = io({ query: { gameId } })
 
-        socket.on('analysis-start', (progress: { total: number }) => { analysis = null; analysisError = ''; analysisProgress = { completed: 0, total: progress.total } })
+        socket.on('analysis-start', (progress: { total: number }) => {
+            analysis = null
+            analysisError = ''
+            analysisProgress = { completed: 0, total: progress.total }
+        })
         socket.on('analysis-progress', (progress: { completed: number; total: number }) => { analysisProgress = progress })
-        socket.on('analysis-result', (result: { moves: AnalysisMove[]; total: number }) => { analysis = result; analysisProgress = null; if (result.moves.length) setAnalysisPosition(result.moves[result.moves.length - 1].fen) })
+        socket.on('analysis-result', (result: { moves: AnalysisMove[]; total: number }) => {
+            analysis = result
+            analysisProgress = null
+            if (result.moves.length) setAnalysisPosition(result.moves[result.moves.length - 1].fen)
+        })
         socket.on('analysis-error', (message: string) => { analysisError = message; analysisProgress = null })
 
         socket.on('import-error', (message: string) => {
@@ -206,9 +225,21 @@ function init(gameId: string, startGameCb: () => void) {
 
 export default {
     init,
-    analyze() { analysisError = ''; analysisProgress = { completed: 0, total: 0 }; socket!.emit('analyze-game') },
-    selectAnalysisMove(ply: number) { const move = analysis?.moves.find(item => item.ply === ply); if (move) setAnalysisPosition(move.fen) },
-    closeAnalysis() { analysis = null; analysisProgress = null; analysisError = ''; setAnalysisPosition(null) },
+    analyze() {
+        analysisError = ''
+        analysisProgress = { completed: 0, total: 0 }
+        socket!.emit('analyze-game')
+    },
+    selectAnalysisMove(ply: number) {
+        const move = analysis?.moves.find(item => item.ply === ply)
+        if (move) setAnalysisPosition(move.fen)
+    },
+    closeAnalysis() {
+        analysis = null
+        analysisProgress = null
+        analysisError = ''
+        setAnalysisPosition(null)
+    },
     get analysis() { return analysis },
     get analysisProgress() { return analysisProgress },
     get analysisError() { return analysisError },
