@@ -18,9 +18,7 @@
         {#if game.analysisProgress}
             <p>
                 Analysing with Stockfish…
-                {game.analysisProgress.total
-                    ? `${game.analysisProgress.completed} / ${game.analysisProgress.total} moves`
-                    : 'Starting…'}
+                {game.analysisProgress.total ? `${game.analysisProgress.completed} / ${game.analysisProgress.total} moves` : 'Starting…'}
             </p>
             {#if game.analysisProgress.total}
                 <progress value={game.analysisProgress.completed} max={game.analysisProgress.total}></progress>
@@ -57,9 +55,9 @@
     .analysis {
         width: min(100%, 42rem);
         margin: 1rem auto;
-        padding: .75rem;
+        padding: 0.75rem;
         border: 1px solid #8886;
-        border-radius: .5rem;
+        border-radius: 0.5rem;
         box-sizing: border-box;
     }
 
@@ -71,17 +69,17 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: .5rem;
+        gap: 0.5rem;
     }
 
     .close {
-        padding: .25rem .5rem;
-        font-size: .8rem;
+        padding: 0.25rem 0.5rem;
+        font-size: 0.8rem;
     }
 
     .hint {
         opacity: .75;
-        font-size: .85rem;
+        font-size: 0.85rem;
     }
 
     progress {
@@ -91,32 +89,34 @@
     .moves {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-        gap: .35rem;
+        gap: 0.35rem;
         max-height: 22rem;
         overflow: auto;
     }
 
     .move {
         display: grid;
-        grid-template-columns: 2rem 2.5rem minmax(4rem, 1fr) 3rem;
+        grid-template-columns: 2rem 20.5rem minmax(4rem, 1fr) 3rem;
         align-items: center;
-        gap: .25rem;
+        gap: 0.25rem;
         text-align: left;
-        padding: .35rem;
-        font-size: .82rem;
+        padding: 0.35rem;
+        font-size: 0.82rem;
     }
 
-    .number, .eval {
+    .number,
+    .eval {
         opacity: .7;
         font-variant-numeric: tabular-nums;
     }
 
     .category {
-        font-size: .72rem;
+        font-size: 0.72rem;
         opacity: .85;
     }
 
-    .category.blunder, .category.mistake {
+    .category.blunder,
+    .category.mistake {
         color: #d65b50;
     }
 
@@ -126,7 +126,7 @@
 
     .best {
         grid-column: 2 / -1;
-        font-size: .72rem;
+        font-size: 0.72rem;
         opacity: .7;
     }
 
