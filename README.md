@@ -50,7 +50,7 @@ Keep the existing reverse-proxy hostname and WebSocket forwarding to port 8000. 
 
 ## Development
 
-The existing `compose.yml` is the development setup. For local server development, ensure the database path points to a writable persistent directory.
+The existing `compose.yml` is the development setup. For local server development, ensure the database path points to a writable persistent directory. In the client directory, run `npm run format` to apply the project's Prettier and Stylelint formatting.
 
 GitHub Actions runs Dockerfile lint, client checks, and server lint/tests on pushes to `main` and `feature/extended-platform`, and on pull requests targeting `main`.
 
