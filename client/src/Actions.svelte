@@ -52,11 +52,16 @@
         display: flex;
         justify-content: center;
         align-items: center;
-        gap: 1.5rem;
+        gap: 0.5rem;
         flex-wrap: wrap;
     }
 
     button {
+        padding: 0.3rem 0.7rem;
+        border-width: 1px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+        line-height: 1.15;
         text-transform: uppercase;
         color: white;
         background: linear-gradient(45deg, darkgray, rgb(144 144 144 / 93.6%));
