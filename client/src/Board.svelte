@@ -54,7 +54,8 @@
         selectedPiece = { square, possibleMoves: game.getPossibleMoves(square) }
     }
 
-    function selectSquare(square: Square) {\n        if (game.isAnalyzingPosition) return
+    function selectSquare(square: Square) {
+        if (game.isAnalyzingPosition) return
         if (selectedPiece?.square === square) {
             selectedPiece = null
         } else if (game.getSquarePiece(square)?.color === game.ourColor) {
