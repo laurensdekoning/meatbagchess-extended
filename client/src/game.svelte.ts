@@ -9,6 +9,7 @@ const moveCallbacks: ((animate?: boolean) => void)[] = []
 
 let socket = $state<Socket>()
 let game = $state<Game>()
+let importError = $state('')
 let ourLastMove = $state<Move>()
 let theirLastMove = $state<Move>()
 
@@ -87,6 +88,10 @@ function init(gameId: string, startGameCb: () => void) {
 
     if (!socket) {
         socket = io({ query: { gameId } })
+
+        socket.on('import-error', (message: string) => {
+            importError = message
+        })
 
         socket.on('start-game', ({ yourColor, opponentIsBot }: { yourColor: Color; opponentIsBot?: boolean }) => {
             initGame(yourColor, Boolean(opponentIsBot))
@@ -181,6 +186,13 @@ function init(gameId: string, startGameCb: () => void) {
 
 export default {
     init,
+    importGame(data: string, format: 'PGN' | 'FEN', myColor: Color, againstBot = false, skillLevel = 8) {
+        importError = ''
+        socket!.emit('import-game', { data, format, myColor, againstBot, skillLevel })
+    },
+    get importError() {
+        return importError
+    },
     selectColor(myColor: Color, againstBot = false, skillLevel = 8) {
         socket!.emit(againstBot ? 'prepare-bot-game' : 'prepare-game', { myColor, skillLevel })
     },
